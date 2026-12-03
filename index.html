@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F1F3F0">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="주기 기록">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>주기 기록</title>
+
+<style>
+  /* ── 디자인 토큰 ─────────────────────────────────────────────
+     색·글꼴은 여기만 바꾸면 앱 전체에 반영됩니다. */
+  :root{
+    --bg:#F1F3F0; --card:#FFFFFF; --fill:#EEF1ED; --line:#E7EAE5;
+    --ink:#18211D; --ink2:#4F5A54; --ink3:#6E7872;
+    --mark:#A53A50; --mark-ink:#7C2638; --mark-soft:#F6E2E6; --mark-softer:#FBF1F3; --mark-dot:#EBC5CC;
+    --pine:#2E6B5B; --pine-ink:#1E5143; --pine-soft:#DFEDE7; --pine-mid:#BCD9CD;
+    --sun:#C08A1F; --sun-ink:#6B4C0B; --sun-soft:#F7EDD3;
+    --alert:#B4572C; --alert-soft:#FBEEE6;
+    --r:22px;
+    --font:'Pretendard App','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',
+      'Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',sans-serif;
+    /* 예전 이름 (코드 안 인라인 스타일이 참조) */
+    --paper:var(--bg); --muted:var(--ink2); --hair:var(--line);
+  }
+  /* 앱으로 감쌌을 때는 fonts/ 폴더의 파일을 쓴다 (인터넷 연결 없이 동작) */
+  @font-face{font-family:'Pretendard App';font-weight:45 920;font-style:normal;font-display:swap;
+    src:url('fonts/PretendardVariable.woff2') format('woff2-variations')}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:var(--bg)}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--font);font-size:15px;font-weight:400;line-height:1.6;letter-spacing:-.005em;
+    word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;
+    -webkit-text-size-adjust:100%;display:flex;justify-content:center;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea{-webkit-user-select:text;user-select:text}
+  button,input,select,textarea{font-family:inherit;letter-spacing:inherit}
+  .app{width:100%;max-width:420px;padding:calc(14px + env(safe-area-inset-top)) 18px 112px}
+
+  /* ── 상단 ── */
+  .topbar{display:flex;justify-content:space-between;align-items:center;
+    padding:4px 2px 16px;font-size:14px;color:var(--ink3)}
+  .topbar b{font-weight:600;color:var(--ink);margin-left:3px}
+  .topbar button#gear{display:flex;align-items:center;gap:6px;background:var(--card);border:none;
+    border-radius:999px;padding:8px 14px 8px 11px;color:var(--ink2);cursor:pointer;
+    font-size:13.5px;font-weight:500}
+  .topbar button#gear svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .topbar button#gear:active{opacity:.6}
+
+  h1.screen{font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.25;margin:6px 2px 6px}
+  p.screen-sub{font-size:14.5px;color:var(--ink2);margin:0 2px 18px;line-height:1.55}
+
+  /* ── 카드 ── */
+  .card{background:var(--card);border-radius:var(--r);padding:20px;margin-bottom:12px}
+  .card h2,.sheet h2{font-size:18px;font-weight:700;letter-spacing:-.015em;line-height:1.35;margin:0 0 8px}
+  .card .why,.sheet .why{font-size:14.5px;color:var(--ink2);margin:0;line-height:1.65}
+  .why b{color:var(--ink);font-weight:600}
+  .label{font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 12px}
+  .note{font-size:13px;color:var(--ink3);margin:14px 0 0;padding-top:14px;
+    border-top:1px solid var(--line);line-height:1.6}
+  .note b{font-weight:600}
+  .hint{font-size:12.5px;color:var(--ink3);margin:10px 0 0;text-align:center;line-height:1.5}
+  .hint.warn{color:var(--alert)}
+  .flag{background:var(--alert-soft)}
+  .flag h2{color:var(--alert)}
+  .flag .why{color:#6A4030}
+  .flag .note{border-top-color:rgba(180,87,44,.18);color:#7A5646}
+  .flag .btnrow button.ghost{background:rgba(255,255,255,.75)}
+
+  .steps{list-style:none;counter-reset:s;margin:14px 0 0;padding:0}
+  .steps li{counter-increment:s;position:relative;padding:1px 0 12px 36px;font-size:14.5px;
+    color:var(--ink2);line-height:1.55}
+  .steps li:last-child{padding-bottom:0}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;
+    border-radius:50%;background:var(--mark-soft);color:var(--mark-ink);font-size:12.5px;
+    font-weight:700;display:flex;align-items:center;justify-content:center}
+  .steps b{color:var(--ink);font-weight:600}
+
+  /* ── 달력 ── */
+  .calcard{padding:20px 12px 16px;border-radius:26px}
+  .calhead{display:flex;align-items:center;gap:8px;padding:0 8px;margin-bottom:14px}
+  .calhead .mon{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1}
+  .calhead .yr{font-size:15px;font-weight:500;color:var(--ink3);font-variant-numeric:tabular-nums}
+  .calhead .sp{flex:1}
+  .navbtn{border:none;background:var(--fill);color:var(--ink);width:36px;height:36px;border-radius:50%;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+  .navbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;
+    stroke-linecap:round;stroke-linejoin:round}
+  .navbtn:active{background:#E1E6E1}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
+  .dow{font-size:12px;font-weight:500;color:var(--ink3);text-align:center;padding-bottom:6px}
+
+  /* 하루 칸: ::before가 띠(생리·예상·가임), .n이 숫자 동그라미 */
+  .day{position:relative;height:50px;border:none;background:transparent;padding:0;cursor:pointer;
+    color:var(--ink);display:flex;justify-content:center;align-items:flex-start}
+  .day.pad{visibility:hidden}
+  .day::before{content:'';position:absolute;top:3px;height:36px;left:0;right:0}
+  .day .n{position:relative;margin-top:4px;width:34px;height:34px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;
+    font-variant-numeric:tabular-nums;transition:transform .12s}
+  .day:active .n{transform:scale(.92)}
+  .day.k-rec::before{background:var(--mark)}
+  .day.k-pp::before{background:var(--mark-soft)}
+  .day.k-ppf::before{background:var(--mark-softer)}
+  .day.k-ft::before{background:var(--pine-soft)}
+  .day.cl::before{left:3px;border-top-left-radius:18px;border-bottom-left-radius:18px}
+  .day.cr::before{right:3px;border-top-right-radius:18px;border-bottom-right-radius:18px}
+  .day.k-rec .n{color:#fff;font-weight:600}
+  .day.k-pp .n{color:var(--mark-ink)}
+  .day.k-ppf .n{color:#A58790}
+  .day.k-ft .n{color:var(--pine-ink)}
+  .day.pstart .n{background:var(--mark-dot);font-weight:700}
+  .day.k-ppf.pstart .n{background:#F3DFE3;font-weight:600}
+  .day.peak .n{background:var(--pine-mid);font-weight:600}
+  .day.today .n{box-shadow:inset 0 0 0 1.5px var(--ink)}
+  .day.today.k-rec .n{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.92)}
+  .day.sel .n{background:var(--ink);color:#fff;box-shadow:none}
+  .day .dots{position:absolute;top:42px;left:0;right:0;display:flex;justify-content:center;gap:3px}
+  .day .dots i{display:block;width:4px;height:4px;border-radius:50%}
+
+  .caplegend{display:flex;gap:7px 14px;font-size:12px;color:var(--ink2);margin:14px 8px 0;flex-wrap:wrap}
+  .caplegend span{display:inline-flex;align-items:center;gap:6px}
+  .caplegend i{display:inline-block;width:16px;height:9px;border-radius:5px;flex:none}
+  .caplegend i.dot{width:7px;height:7px;border-radius:50%}
+  .caplegend i.ring{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink)}
+
+  /* ── 기록 창 ── */
+  .overlay{position:fixed;inset:0;background:rgba(18,26,22,.42);z-index:60;animation:fade .2s ease-out}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;margin:0 auto;max-width:420px;
+    background:var(--card);border-radius:28px 28px 0 0;
+    padding:10px 20px calc(24px + env(safe-area-inset-bottom));
+    max-height:86vh;overflow-y:auto;animation:rise .26s cubic-bezier(.22,1,.36,1)}
+  .sheet::before{content:'';display:block;width:36px;height:4px;border-radius:2px;
+    background:#D6DBD6;margin:0 auto 16px}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes rise{from{transform:translateY(28px);opacity:.5}to{transform:none;opacity:1}}
+  .selhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .selhead h2{margin:0;font-size:20px}
+  .mini-btn{flex:none;font-size:13px;font-weight:500;color:var(--ink2);background:var(--fill);
+    border:none;border-radius:999px;padding:8px 14px;cursor:pointer}
+  .mini-btn:active{background:#E1E6E1}
+  .actrow{display:flex;gap:8px;margin-top:18px}
+  .act{flex:1;padding:15px 6px 14px;border-radius:16px;cursor:pointer;border:none;
+    display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .12s}
+  .act b{font-size:15.5px;font-weight:600}
+  .act em{font-style:normal;font-size:12px;opacity:.8}
+  .act.start{background:var(--mark);color:#fff}
+  .act.end{background:var(--mark-soft);color:var(--mark-ink)}
+  .act:active{transform:scale(.98)}
+  .statusrow{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    margin-top:14px;font-size:14px;color:var(--ink2)}
+  .statusrow b{color:var(--mark);font-weight:600}
+  .symhead{width:100%;margin-top:20px;display:flex;align-items:center;gap:10px;
+    background:transparent;border:none;padding:0;cursor:pointer;text-align:left;color:inherit}
+  .symhead .brief{flex:1;font-size:13.5px;color:var(--ink3);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+  .symhead .chev{font-size:20px;font-weight:300;color:var(--ink3);line-height:1;flex:none;
+    width:18px;text-align:center}
+  .symgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .symgrid button{font-size:13.5px;font-weight:500;padding:10px 2px 8px;border-radius:14px;border:none;
+    background:var(--fill);color:var(--ink2);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:0}
+  .symgrid button em{font-style:normal;font-size:11px;line-height:1.4;min-height:15px;opacity:.85}
+  .symgrid button.on{background:var(--sun-soft);color:var(--sun-ink)}
+  .symgrid button.on.hi{background:var(--sun);color:#2B1E00;font-weight:600}
+  .medrow{display:flex;flex-wrap:wrap;gap:7px}
+  .medchip{font-size:13.5px;font-weight:500;padding:10px 15px;border-radius:999px;border:none;
+    background:var(--fill);color:var(--ink2);cursor:pointer;display:flex;align-items:center;gap:7px}
+  .medchip i{display:block;width:8px;height:8px;border-radius:50%;flex:none}
+  .medchip.on i{background:#fff!important;opacity:.9}
+
+  /* ── 요약 타일 · 리본 ── */
+  .facts{display:flex;gap:10px}
+  .fact{flex:1;min-width:0;background:var(--card);border-radius:var(--r);padding:16px 16px 15px}
+  .fact>span{display:block;font-size:13px;font-weight:600;color:var(--ink2)}
+  .fact b{display:block;font-weight:700;font-size:30px;letter-spacing:-.03em;line-height:1.15;
+    margin-top:6px;font-variant-numeric:tabular-nums}
+  .fact b span{font-size:14px;font-weight:600;letter-spacing:0}
+  .fact em{display:block;font-style:normal;font-size:12.5px;color:var(--ink3);margin-top:3px;line-height:1.45}
+  .ribbon svg{width:100%;height:72px;display:block;overflow:visible}
+  .legend{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--ink3);margin-top:8px}
+  .tick{stroke:var(--mark);stroke-width:3;stroke-linecap:round}
+  .baseline{stroke:var(--line);stroke-width:1.5}
+  .today-mark{stroke:var(--ink3);stroke-width:1.5;stroke-dasharray:2 3}
+  .mlabel{font-family:var(--font);font-size:10.5px;font-weight:500;fill:var(--ink3)}
+
+  /* ── 초경 · 폐경 ── */
+  .hero{padding:6px 2px 22px}
+  .hero .eyebrow{font-size:14px;font-weight:500;color:var(--ink2)}
+  .hero .count{font-size:60px;font-weight:700;line-height:1;letter-spacing:-.04em;margin:8px 0 0;
+    display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums}
+  .hero .count .unit{font-size:20px;font-weight:600;letter-spacing:-.01em;margin-right:6px}
+  .hero .sub{font-size:13.5px;color:var(--ink3);margin-top:10px}
+  .bar{height:8px;background:var(--fill);border-radius:4px;overflow:hidden;margin:4px 0 12px}
+  .bar>i{display:block;height:100%;background:var(--pine);border-radius:4px;
+    transition:width .8s cubic-bezier(.22,1,.36,1)}
+  .barfoot{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink3)}
+  .barfoot b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  .lens{display:flex;gap:6px;align-items:flex-end;height:60px;margin-bottom:10px}
+  .lens div{flex:1;background:#D3DAD4;border-radius:5px 5px 2px 2px;min-height:4px}
+  .lens div.long{background:var(--mark);opacity:.6}
+  .lenfoot{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink3)}
+  .gauge{position:relative;height:10px;background:var(--fill);border-radius:5px;margin:30px 0 8px}
+  .gauge>i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;
+    transition:width .7s cubic-bezier(.22,1,.36,1)}
+  .gauge em{position:absolute;top:-4px;bottom:-4px;width:1.5px;background:var(--ink3);opacity:.5;border-radius:1px}
+  .gauge span{position:absolute;top:-22px;font-size:11px;font-weight:500;color:var(--ink3);
+    transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cyclist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .cyclist b{font-weight:600;font-size:13px;padding:5px 10px;border-radius:999px;
+    background:var(--pine-soft);color:var(--pine-ink);font-variant-numeric:tabular-nums}
+  .cyclist b.out{background:var(--sun-soft);color:var(--sun-ink)}
+  .cyclist b.far{background:var(--mark-soft);color:var(--mark-ink)}
+
+  /* ── 여행 ── */
+  .seg{display:flex;gap:4px;background:var(--fill);padding:4px;border-radius:14px}
+  .seg button{flex:1;font-size:14px;font-weight:500;padding:10px 2px;border-radius:10px;border:none;
+    background:transparent;color:var(--ink2);cursor:pointer}
+  .seg button.on{background:var(--card);color:var(--ink);font-weight:600;
+    box-shadow:0 1px 3px rgba(24,33,29,.14)}
+  .numcell{display:flex;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:500;
+    padding:9px 6px;border-radius:12px;background:var(--fill);color:var(--ink);cursor:text;
+    border:1.5px solid transparent}
+  .seg .numcell{flex:1.25;padding:7px 2px;border-radius:10px;background:transparent;
+    border:1.5px dashed #B7C0BA;color:var(--ink2)}
+  .seg .numcell.on{background:var(--card);border:1.5px solid transparent;color:var(--ink);
+    box-shadow:0 1px 3px rgba(24,33,29,.14)}
+  .numcell svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;
+    stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.7}
+  .numcell input{width:2.4em;border:none;background:transparent;color:inherit;text-align:center;
+    font-size:16px;font-weight:600;padding:0;outline:none;-moz-appearance:textfield;
+    font-variant-numeric:tabular-nums}
+  .numcell input::placeholder{font-size:14px;font-weight:500;color:var(--ink3);opacity:1}
+  .numcell input::-webkit-outer-spin-button,.numcell input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .numcell:focus-within,.seg .numcell:focus-within{border:1.5px solid var(--pine)}
+  select{width:100%;font-size:16px;font-weight:500;color:var(--ink);padding:12px 40px 12px 14px;
+    border:1.5px solid transparent;border-radius:12px;background-color:var(--fill);
+    appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E7872' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 13px center;background-size:16px}
+  select:focus{outline:none;border-color:var(--pine)}
+  .win{border-top:1px solid var(--line);padding:14px 0;display:flex;gap:12px;align-items:flex-start}
+  .win:first-of-type{border-top:none;padding-top:2px}
+  .win:last-of-type{padding-bottom:2px}
+  .win .rank{flex:none;width:24px;height:24px;border-radius:50%;background:var(--fill);margin-top:1px;
+    font-size:12.5px;font-weight:600;color:var(--ink2);display:flex;align-items:center;justify-content:center}
+  .win .dates{font-size:17px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;
+    display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+  .win .meta{font-size:13px;color:var(--ink3);margin-top:3px}
+  .badge{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;letter-spacing:0}
+  .b-good{color:var(--pine-ink);background:var(--pine-soft)}
+  .b-ok{color:var(--sun-ink);background:var(--sun-soft)}
+  .b-bad{color:var(--mark-ink);background:var(--mark-soft)}
+  .strip{display:flex;height:22px;border-radius:11px;overflow:hidden;margin:4px 0 10px}
+  .strip div{flex:1}
+
+  /* ── 설명 접기 ── */
+  details.ex{background:var(--card);border-radius:var(--r);margin-bottom:12px}
+  details.ex>summary{list-style:none;cursor:pointer;padding:18px 20px;font-size:16px;font-weight:600;
+    letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  details.ex>summary::-webkit-details-marker{display:none}
+  details.ex>summary::after{content:'';flex:none;width:8px;height:8px;margin-right:3px;
+    border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);
+    transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+  details.ex[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+  details.ex .body{padding:0 20px 20px;font-size:14.5px;color:var(--ink2);line-height:1.75}
+  details.ex .body p{margin:0 0 12px}
+  details.ex .body p:last-child{margin-bottom:0}
+  details.ex .body b{font-weight:600;color:var(--ink)}
+  details.ex .body ul{margin:0 0 12px;padding-left:18px}
+  details.ex .body li{margin-bottom:6px}
+  details.ex .body p.src{font-size:12px;color:var(--ink3);margin:14px 0 0;padding-top:12px;
+    border-top:1px solid var(--line)}
+
+  /* ── 진료 ── */
+  table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  th{text-align:left;font-weight:500;color:var(--ink3);font-size:12.5px;padding:0 0 9px;
+    border-bottom:1px solid var(--line)}
+  td{padding:11px 0;border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:none;padding-bottom:0}
+  td.n{text-align:right}
+  .kv{display:flex;justify-content:space-between;gap:14px;font-size:14.5px;padding:10px 0;
+    border-bottom:1px solid var(--line);color:var(--ink2)}
+  .kv:last-child{border:none;padding-bottom:0}
+  .kv b{font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+
+  /* ── 하단 탭 ── */
+  nav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:center;
+    background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.6) blur(14px);
+    backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line)}
+  nav .inner{width:100%;max-width:420px;display:flex;padding:0 6px}
+  nav button{position:relative;flex:1;background:none;border:none;
+    padding:9px 0 calc(9px + env(safe-area-inset-bottom));font-size:11px;font-weight:500;
+    color:var(--ink3);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button.on{color:var(--ink);font-weight:700}
+  nav button.on::before{content:'';position:absolute;top:-1px;width:22px;height:2.5px;
+    border-radius:0 0 3px 3px;background:var(--ink)}
+  nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;
+    stroke-linecap:round;stroke-linejoin:round}
+  nav button.on svg{stroke-width:2}
+
+  /* ── 설정 ── */
+  .srow{display:flex;justify-content:space-between;align-items:center;gap:14px;
+    padding:13px 0;border-bottom:1px solid var(--line)}
+  .srow:last-of-type{border-bottom:none}
+  .srow>div{min-width:0}
+  .srow span{display:block;font-size:15px;font-weight:500}
+  .srow em{display:block;font-style:normal;font-size:12.5px;color:var(--ink3);margin-top:2px;line-height:1.5}
+  .srow select{width:auto;min-width:9.5em;padding:10px 36px 10px 12px;font-size:16px}
+  .sw{flex:none;width:48px;height:29px;border-radius:15px;border:none;background:#D3D9D4;
+    cursor:pointer;padding:0;position:relative;transition:background .2s}
+  .sw i{position:absolute;top:2.5px;left:2.5px;width:24px;height:24px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s}
+  .sw.on{background:var(--pine)}
+  .sw.on i{left:21.5px}
+  input.fld{width:100%;margin-top:9px;padding:12px 14px;border:1.5px solid transparent;
+    border-radius:12px;background:var(--fill);color:var(--ink);font-size:16px;font-weight:500}
+  input.fld::placeholder{color:var(--ink3);font-weight:400}
+  input.fld:focus{outline:none;border-color:var(--pine);background:var(--card)}
+  .ntext{margin-top:10px!important}
+  .ntext.warn{border-color:var(--alert)}
+  input.confirm{width:100%;margin-top:10px;padding:13px 14px;border:1.5px solid var(--mark);
+    border-radius:12px;background:var(--card);color:var(--ink);font-size:16px;font-weight:500}
+  input.confirm:focus{outline:none;box-shadow:0 0 0 4px rgba(165,58,80,.14)}
+  .btnrow{display:flex;gap:8px;margin-top:16px}
+  .btnrow button{flex:1;font-size:14.5px;font-weight:600;padding:14px 6px;border-radius:14px;
+    cursor:pointer;border:none;transition:transform .12s}
+  .btnrow button.prim{background:var(--ink);color:#fff}
+  .btnrow button.ghost{background:var(--fill);color:var(--ink)}
+  .btnrow button.danger{background:var(--mark-soft);color:var(--mark-ink)}
+  .btnrow button:disabled{opacity:.4;cursor:not-allowed}
+  .btnrow button:active:not(:disabled){transform:scale(.98)}
+  .linkbtn{background:none;border:none;padding:0;font-size:inherit;font-weight:600;
+    color:var(--alert);text-decoration:underline;cursor:pointer}
+  details.mini{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+  details.mini>summary{list-style:none;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--ink2)}
+  details.mini>summary::-webkit-details-marker{display:none}
+  details.mini>summary::before{content:'+ ';color:var(--ink3)}
+  details.mini[open]>summary::before{content:'– '}
+  textarea{width:100%;height:120px;margin-top:12px;border:1.5px solid transparent;border-radius:12px;
+    padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
+    line-height:1.5;color:var(--ink);background:var(--fill);resize:vertical}
+  textarea:focus{outline:none;border-color:var(--pine)}
+  .medrow-set{padding:13px 0;border-bottom:1px solid var(--line)}
+  .medrow-set:last-of-type{border-bottom:none}
+  .medrow-set .medname{margin-top:0}
+  .swatches{display:flex;gap:10px;margin-top:11px}
+  .sw-c{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;padding:0;
+    transition:box-shadow .15s}
+  .sw-c.on{box-shadow:0 0 0 2.5px var(--card),0 0 0 4.5px var(--ink)}
+  .pinset{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+
+  /* ── 잠금 화면 ── */
+  body.locked nav,body.locked .topbar,body.locked .a2hs{display:none}
+  body.locked .app{padding-top:0}
+  .lockwrap{min-height:92vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px}
+  .lockhead{text-align:center}
+  .lockhead h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 0 8px}
+  .lockhead p{font-size:14px;color:var(--ink2);margin:0}
+  .pindots{display:flex;gap:16px}
+  .pindots i{width:13px;height:13px;border-radius:50%;background:#D3D9D4;transition:background .12s}
+  .pindots i.on{background:var(--ink)}
+  .pindots.err i{background:var(--mark-dot);animation:shake .3s}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .keypad{display:grid;grid-template-columns:repeat(3,76px);gap:16px}
+  .keypad button{height:76px;border-radius:50%;border:none;background:var(--card);font-size:27px;
+    font-weight:500;color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+  .keypad button[data-key=del]{background:transparent;font-size:22px;color:var(--ink2)}
+  .keypad button:active{background:#DDE2DD}
+
+  /* ── 알림 말풍선 ── */
+  .toast{position:fixed;z-index:90;left:50%;top:calc(14px + env(safe-area-inset-top));
+    transform:translateX(-50%);width:max-content;max-width:min(380px,calc(100vw - 32px));
+    background:var(--ink);color:#fff;font-size:14px;font-weight:500;line-height:1.5;text-align:center;
+    padding:12px 18px;border-radius:16px;box-shadow:0 10px 30px -8px rgba(18,26,22,.45);
+    pointer-events:none;animation:toast 4.8s cubic-bezier(.22,1,.36,1) forwards}
+  .toast[hidden]{display:none}
+  @keyframes toast{
+    0%{opacity:0;transform:translate(-50%,-10px)}
+    6%,88%{opacity:1;transform:translate(-50%,0)}
+    100%{opacity:0;transform:translate(-50%,-6px);visibility:hidden}}
+
+  button:focus-visible,summary:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+    .toast,.sheet,.overlay,.pindots.err i{animation:none}
+  }
+  @media print{
+    nav,.seg,.symgrid,.noprint,#gear,.toast,.btnrow{display:none!important}
+    html,body{background:#fff}
+    .app{max-width:none;padding:0}
+    .card{border:1px solid #DDD;border-radius:12px;break-inside:avoid;page-break-inside:avoid;margin-bottom:10px}
+    h1.screen{font-size:21px}
+    @page{margin:14mm}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar"><span>오늘 <b id="today"></b></span>
+    <button id="gear" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>설정</span></button>
+  </div>
+  <div id="a2hs" class="card a2hs" hidden>
+    <h2>홈 화면에 추가해서 쓰세요</h2>
+    <ol class="steps">
+      <li>사파리 아래쪽 <b>공유 버튼</b>(네모에서 화살표가 올라가는 모양)을 누르세요.</li>
+      <li><b>홈 화면에 추가</b>를 고르세요.</li>
+      <li>홈 화면에 생긴 아이콘으로 열어서 기록을 시작하세요.</li>
+    </ol>
+    <p class="note">지금 이 사파리 화면에서 남긴 기록은 홈 화면 앱으로 넘어가지 않습니다. 추가한 뒤에 기록하세요.</p>
+  </div>
+  <div id="view"></div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<nav><div class="inner" id="nav"></div></nav>
+
+<script>
+/* ══════════ 로직 ══════════ */
+const FLOW=['none','light','medium','heavy'];
+const FLOW_KO={none:'없음',light:'적음',medium:'보통',heavy:'많음'};
+const RANK={none:-1,spot:0,light:1,medium:2,heavy:3};
+const SYM=[['cramp','생리통'],['head','두통'],['tired','피로'],['hot','안면홍조'],['sleep','잠 설침'],['mood','감정 기복']];
+const MERGE_GAP=2, MIN_CYCLES=3, LATE_AMEN=60, POST_DAYS=365, VAR_T=7, RECUR=10;
+const toDay=iso=>Math.floor(Date.parse(iso+'T00:00:00Z')/86400000);
+const toISO=d=>new Date(d*86400000).toISOString().slice(0,10);
+const med=a=>{const s=[...a].sort((x,y)=>x-y);const m=s.length>>1;
+  return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2);};
+
+function buildEpisodes(list,gap){
+  const days=[...list].sort((a,b)=>toDay(a.date)-toDay(b.date));
+  const eps=[];let cur=null;
+  for(const d of days){
+    const day=toDay(d.date);
+    if(cur&&day-cur.endDay<=gap+1){cur.endDay=day;cur.days.push(d);
+      if(RANK[d.flow]>RANK[cur.maxFlow])cur.maxFlow=d.flow;
+      if(d.clots)cur.hasClots=true;continue;}
+    if(RANK[d.flow]<=0)continue;
+    cur={startDay:day,endDay:day,days:[d],maxFlow:d.flow,hasClots:!!d.clots};eps.push(cur);
+  }
+  return eps.map(e=>({start:toISO(e.startDay),end:toISO(e.endDay),startDay:e.startDay,
+    endDay:e.endDay,duration:e.endDay-e.startDay+1,maxFlow:e.maxFlow,hasClots:e.hasClots}));
+}
+const buildCycles=eps=>eps.slice(1).map((e,i)=>({from:eps[i].start,to:e.start,length:e.startDay-eps[i].startDay}));
+
+function determineStage(p,eps,cycles,today){
+  if(p.hormoneUse&&p.hormoneUse!=='none')return{stage:'STAGING_NOT_APPLICABLE',reason:'호르몬 사용 중'};
+  if(!eps.length)return{stage:'INSUFFICIENT_DATA',reason:'출혈 기록이 없어요'};
+  const since=toDay(today)-eps[eps.length-1].endDay;
+  if(since>=POST_DAYS)return{stage:'POSTMENOPAUSE',reason:'마지막 출혈 후 '+since+'일'};
+  if(cycles.length<MIN_CYCLES)return{stage:'INSUFFICIENT_DATA',
+    reason:'주기 '+cycles.length+'개 기록됨. '+(MIN_CYCLES-cycles.length)+'개 더 쌓이면 판단할 수 있어요'};
+  if(cycles.some(c=>c.length>=LATE_AMEN)||since>=LATE_AMEN)
+    return{stage:'LATE_TRANSITION',reason:'60일 이상 쉬어간 적이 있어요'};
+  const v=[];for(let i=1;i<cycles.length;i++)
+    if(Math.abs(cycles[i].length-cycles[i-1].length)>=VAR_T)v.push(i);
+  if(v.length>=2&&v[1]-v[0]<=RECUR)
+    return{stage:'EARLY_TRANSITION',reason:'주기 길이가 7일 이상 들쭉날쭉해졌어요'};
+  return{stage:'LATE_REPRODUCTIVE',reason:'주기 변동이 크지 않아요'};
+}
+const STAGE_LABEL={INSUFFICIENT_DATA:'기록이 더 필요해요',
+  STAGING_NOT_APPLICABLE:'출혈 패턴으로는 판단할 수 없어요',
+  LATE_REPRODUCTIVE:'아직 규칙적인 편이에요',EARLY_TRANSITION:'이행 초기에 해당하는 패턴',
+  LATE_TRANSITION:'이행 후기에 해당하는 패턴',POSTMENOPAUSE:'마지막 출혈 후 12개월이 지났어요'};
+
+function detectFlag(stage,merged,today,rec){
+  const recent=merged.filter(e=>toDay(today)-e.endDay<=90);
+  const long=recent.find(e=>e.duration>7);
+  if(long)return{title:'출혈이 7일을 넘었어요',
+    msg:(+long.start.slice(5,7))+'월 '+(+long.start.slice(8,10))+'일부터 '+long.duration+'일간 이어졌습니다. 진료를 받아보시길 권합니다.'};
+  const cyc=buildCycles(buildEpisodes(rec,0));
+  const short=cyc.find(c=>c.length<21&&toDay(today)-toDay(c.to)<=90);
+  if(short)return{title:'출혈 간격이 21일보다 짧았어요',
+    msg:short.length+'일 만에 다시 시작된 기록이 있습니다. 확인이 필요합니다.'};
+  return null;
+}
+
+function predict(cycles,eps,today,horizon,fallback){
+  if(!eps.length)return{ok:false,reason:'생리를 한 번이라도 기록하면 예상이 나옵니다'};
+  const recent=cycles.slice(-6).map(c=>c.length);
+  let center,lo,hi,spread,conf,assumed=false;
+  if(recent.length>=2){
+    center=med(recent);lo=Math.min(...recent);hi=Math.max(...recent);
+    spread=Math.max(2,(hi-lo)/2);
+    conf=spread<=3?'high':spread<=7?'mid':'low';
+  }else{
+    /* 주기가 아직 없거나 하나뿐이면 기본값으로 시작한다.
+       기록이 쌓이면 자동으로 실제 주기로 바뀐다. */
+    center=recent.length===1?recent[0]:(fallback||28);
+    lo=hi=center;spread=4;conf='mid';assumed=true;
+  }
+  const dur=eps.length?med(eps.slice(-6).map(e=>e.duration)):5;
+  const lastStart=eps[eps.length-1].startDay;
+  const out=[];
+  for(let k=1;k<=16;k++){
+    const c=lastStart+k*center, w=Math.round(spread*Math.sqrt(k));
+    if(c-w>toDay(today)+horizon)break;
+    out.push({center:c,from:c-w,to:c+w+dur-1,k:k,width:w});
+  }
+  return{ok:true,anchor:lastStart,center:center,lo:lo,hi:hi,dur:dur,spread:spread,conf:conf,assumed:assumed,windows:out};
+}
+
+/* 달력에 칠할 예상 표시.
+   range  = 시작일이 들어올 수 있는 폭 (빗금)
+   period = 예상 생리 기간 (연한 면)
+   start  = 가장 가능성 높은 시작일 (테두리) — 편차가 크면 찍지 않는다 */
+function nextWindow(pred,today){
+  if(!pred.ok)return null;
+  const t=toDay(today);
+  return pred.windows.find(function(w){return w.to>=t;})||null;
+}
+const NEAR_CYCLES=3;   /* 앞의 3번은 진하게, 그 뒤는 옅게 */
+const predLen=function(){return profile.periodDays||5;};
+/* 보이는 달만큼 그때그때 계산한다. 몇 년 뒤로 넘겨도 계속 나온다. */
+function cyclesInRange(pred,a,b){
+  if(!pred.ok)return [];
+  const out=[];
+  const kFrom=Math.max(1,Math.floor((a-pred.anchor)/pred.center)-1);
+  const kTo=Math.ceil((b-pred.anchor)/pred.center)+1;
+  for(let k=kFrom;k<=kTo;k++){
+    const c=pred.anchor+k*pred.center;
+    if(c+predLen()-1<a||c>b)continue;
+    out.push({center:c,width:Math.round(pred.spread*Math.sqrt(k)),k:k});
+  }
+  return out;
+}
+function overdueInfo(pred,today){
+  /* 예상일이 지났는데 기록이 없으면 다음 주기로 넘어가지 않는다.
+     그냥 넘기면 사용자는 '이미 지나갔나?' 하고 헷갈린다. */
+  if(!pred.ok||!pred.windows.length)return null;
+  const w=pred.windows[0];
+  const late=toDay(today)-w.center;
+  if(late<=w.width)return null;
+  return {expected:w.center,late:late};
+}
+function predMap(pred,today,a,b){
+  /* 오차 폭까지 칠하면 달력이 통째로 덮인다.
+     시작 예상일부터 설정한 기간만 칠하고 오차는 카드에 글자로 적는다. */
+  const m=new Map();
+  if(!pred.ok||pred.conf==='low')return m;
+  if(overdueInfo(pred,today))return m;
+  const t=toDay(today);
+  cyclesInRange(pred,a,b).forEach(function(w){
+    if(w.center+predLen()-1<t)return;
+    const far=w.k>NEAR_CYCLES?' far':'';
+    for(let d=w.center;d<=w.center+predLen()-1;d++)m.set(d,'period'+far);
+    m.set(w.center,'start'+far);
+  });
+  return m;
+}
+
+/* 가임 가능 기간: 배란은 다음 생리 시작 약 14일 전.
+   정자 생존 5일 + 난자 하루를 더하고, 다음 생리일의 불확실성만큼 양쪽으로 넓힌다. */
+const LUTEAL=14;
+function fertileMap(pred,today,a,b){
+  const m=new Map();
+  /* 주기 편차가 크면 가임 구간이 달력 전체로 번져서 아무 정보가 되지 못한다.
+     넓게 칠해 안심시키느니 표시하지 않는다.
+     표시할 때도 생리 예상과 같은 3개월치만 칠한다. */
+  if(!pred.ok||pred.conf==='low')return m;
+  if(overdueInfo(pred,today))return m;
+  const t=toDay(today);
+  cyclesInRange(pred,a-LUTEAL-8,b+LUTEAL+8).forEach(function(w){
+    const ov=w.center-LUTEAL;
+    if(ov+2<t)return;
+    const wd=Math.min(w.width,4), pw=Math.min(w.width,2);
+    for(let d=ov-5-wd;d<=ov+1+wd;d++)if(!m.has(d))m.set(d,'fert');
+    for(let d=ov-pw;d<=ov+pw;d++)m.set(d,'peak');
+  });
+  return m;
+}
+function findWindows(pred,today,tripLen,rangeFrom,rangeTo){
+  if(!pred.ok)return[];
+  const t0=Math.max(toDay(today)+1,toDay(rangeFrom)),t1=toDay(rangeTo);
+  const risk=function(d){
+    let r=0;
+    pred.windows.forEach(function(w){
+      if(d>=w.from&&d<=w.to){
+        const core=Math.abs(d-w.center)<=Math.max(2,w.width*0.4)||(d>=w.center&&d<=w.center+pred.dur-1);
+        r=Math.max(r,core?1:0.55);
+      }});
+    return r;};
+  const out=[];
+  for(let s=t0;s<=t1-tripLen+1;s++){
+    let sum=0;for(let i=0;i<tripLen;i++)sum+=risk(s+i);
+    out.push({start:s,end:s+tripLen-1,avg:sum/tripLen});
+  }
+  out.sort((a,b)=>a.avg-b.avg||a.start-b.start);
+  const picked=[];
+  for(const w of out){
+    if(picked.some(p=>Math.abs(p.start-w.start)<tripLen+4))continue;
+    picked.push(w);if(picked.length===3)break;
+  }
+  return picked;
+}
+
+/* ══════════ 데이터 ══════════ */
+const todayISO=function(){const d=new Date(),p=function(n){return String(n).padStart(2,'0');};
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
+const TODAY=todayISO();   /* 기기의 오늘 날짜. 날짜가 바뀌면 다시 열 때 새로 읽는다 */
+/* 테스트용 헬퍼 */
+const bleed=(s,n,f='medium',c=false)=>Array.from({length:n},(_,i)=>({date:toISO(toDay(s)+i),flow:f,clots:c}));
+let record=[];
+/* symptoms[날짜] = {증상키: 강도}  강도 1=약함, 2=심함 */
+let symptoms={};
+let notes={};
+/* 약 복용: medLog[날짜] = [약 id...] */
+let medLog={};
+const MED_COLORS=['#5C7CA8','#8A6BA8','#4F8A78','#B08A3C','#A85A5A','#5E7A8A'];
+let meds=[{id:'m1',name:'약',color:'#5C7CA8'},
+          {id:'m2',name:'',color:'#8A6BA8'},
+          {id:'m3',name:'',color:'#4F8A78'}];
+const LV=['','약함','심함'];
+let tab='cal', calCursor=TODAY.slice(0,8)+'01', selDate=TODAY;
+let symOpen=Object.keys(symptoms[TODAY]||{}).length>0;
+let sheetOpen=false;
+let profile={
+  hormoneUse:'none', surgery:'none', avgCycle:28, periodDays:5,
+  /* 초경: precision = 'day' 날짜 | 'month' 그 달 | 'age' 나이만 | 'unknown' 모름 */
+  menarche:{precision:'unknown',date:TODAY,month:TODAY.slice(0,7),age:null}
+};
+const NOTIFY_DEFAULT={
+  predicted:'{날짜}쯤 생리가 시작될 것 같아요. 미리 챙겨두세요.',
+  warning:'기록에서 한 번 살펴볼 신호가 있어요.',
+  remind:'오늘 기록 잊지 않으셨나요?'
+};
+let settings={
+  tabs:{trip:true,teen:true,meno:true,doc:true},
+  showFertile:false,
+  notify:{predicted:true,warning:true,remind:false},
+  notifyText:{predicted:NOTIFY_DEFAULT.predicted,warning:NOTIFY_DEFAULT.warning,remind:NOTIFY_DEFAULT.remind},
+  lock:false
+};
+let pin=null;              /* 잠금 비밀번호 (4자리) */
+let locked=false;          /* 지금 잠겨 있는가 */
+let pinPad='';             /* 잠금 화면 입력 중 */
+let pinErr=false;
+let pinSetup=null;         /* {step:'new'|'again', first:''} */
+
+/* 후원 링크 — 실제 주소로 바꿔서 배포하세요. 비워두면 카드가 나타나지 않습니다. */
+const SUPPORT={
+  url:'',                        /* 예: 'https://buymeacoffee.com/...' */
+  label:'커피 한 잔 보내기',
+  contact:''                     /* 예: 'hello@example.com' */
+};
+const NAV=[
+  {id:'cal',  ko:'달력', d:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'},
+  {id:'trip', ko:'여행', d:'<path d="M3 15c2-1.5 3.5-1.5 5.5 0s3.5 1.5 5.5 0 3.5-1.5 5.5 0"/><path d="M3 19c2-1.5 3.5-1.5 5.5 0s3.5 1.5 5.5 0 3.5-1.5 5.5 0"/><path d="M7 11l5-7 5 7"/>'},
+  {id:'teen', ko:'초경', d:'<path d="M12 20V9"/><path d="M12 9c0-3 2-5 5-5 0 3-2 5-5 5z"/><path d="M12 12c0-2.5-1.8-4.5-4.5-4.5 0 2.5 1.8 4.5 4.5 4.5z"/>'},
+  {id:'meno', ko:'폐경', d:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16"/>'},
+  {id:'doc',  ko:'진료', d:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>'}
+];
+let trip={len:3,month:'soon'};
+let wipeArmed=false;
+
+
+
+/* ══════════ 렌더 ══════════ */
+const $=s=>document.querySelector(s);
+const fmt=d=>(+toISO(d).slice(5,7))+'월 '+(+toISO(d).slice(8,10))+'일';
+const fmtShort=d=>toISO(d).slice(5).replace('-','.');
+const DOW=['일','월','화','수','목','금','토'];
+
+function state(){
+  const merged=buildEpisodes(record,MERGE_GAP);
+  const cycles=buildCycles(merged);
+  const st=determineStage(profile,merged,cycles,TODAY);
+  return{merged:merged,cycles:cycles,st:st,
+    pred:predict(cycles,merged,TODAY,400,profile.avgCycle),
+    flag:detectFlag(st.stage,merged,TODAY,record)};
+}
+function renderNav(){
+  $('#nav').innerHTML=NAV.filter(function(n){return n.id==='cal'||settings.tabs[n.id];})
+    .map(function(n){return '<button data-tab="'+n.id+'" class="'+(tab===n.id?'on':'')+'">'+
+      '<svg viewBox="0 0 24 24">'+n.d+'</svg>'+n.ko+'</button>';}).join('');
+  document.querySelectorAll('nav button').forEach(function(b){
+    b.onclick=function(){tab=b.dataset.tab;window.scrollTo(0,0);render('');};});
+}
+/* ══════════ 저장 ══════════
+   기록은 이 기기 안에만 둔다. 서버로 보내는 코드는 없다.
+   앱(Capacitor)에서는 기기 저장소(Preferences)에, 브라우저에서는 localStorage에 쓴다.
+   화면을 다시 그릴 때마다 바뀐 내용이 있으면 저장한다. */
+const STORE_KEY='cycle-log.v1';
+const nativeStore=(function(){
+  try{const C=window.Capacitor;
+    if(!(C&&C.isNativePlatform&&C.isNativePlatform()&&typeof C.nativePromise==='function'))return null;
+    /* 응답이 없으면 앱이 멈추지 않도록 1.5초 뒤 포기하고 localStorage로 넘어간다 */
+    const call=function(method,o){return Promise.race([C.nativePromise('Preferences',method,o),
+      new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},1500);})]);};
+    return {get:function(o){return call('get',o);},set:function(o){return call('set',o);}};
+  }catch(e){return null;}
+})();
+let storeReady=false, lastSaved='';
+function snapshot(){
+  return JSON.stringify({app:'cycle-log',version:DATA_VERSION,savedAt:TODAY,
+    profile:profile,settings:settings,record:record,symptoms:symptoms,
+    notes:notes,medLog:medLog,meds:meds,pin:pin});
+}
+function saveState(){
+  if(!storeReady)return;            /* 불러오기가 끝나기 전에는 덮어쓰지 않는다 */
+  const text=snapshot();
+  if(text===lastSaved)return;
+  lastSaved=text;
+  try{localStorage.setItem(STORE_KEY,text);}catch(e){}
+  if(nativeStore){try{nativeStore.set({key:STORE_KEY,value:text}).catch(function(){});}catch(e){}}
+}
+/* 저장된 값 위에 새 버전에서 생긴 기본값이 남도록 한 단계 깊이까지 합친다 */
+function mergeSaved(base,saved){
+  if(!saved||typeof saved!=='object')return base;
+  Object.keys(saved).forEach(function(k){
+    const a=base[k],b=saved[k];
+    const plain=function(x){return x&&typeof x==='object'&&!Array.isArray(x);};
+    base[k]=(plain(a)&&plain(b))?Object.assign(a,b):b;
+  });
+  return base;
+}
+function applyState(d){
+  if(!d||d.app!=='cycle-log')return;
+  if(Array.isArray(d.record))record=d.record;
+  if(d.symptoms)symptoms=d.symptoms;
+  if(d.notes)notes=d.notes;
+  if(d.medLog)medLog=d.medLog;
+  if(Array.isArray(d.meds)&&d.meds.length)meds=d.meds;
+  profile=mergeSaved(profile,d.profile);
+  settings=mergeSaved(settings,d.settings);
+  pin=(typeof d.pin==='string'&&/^[0-9]{4}$/.test(d.pin))?d.pin:null;
+}
+async function loadState(){
+  let text=null;
+  if(nativeStore){try{const r=await nativeStore.get({key:STORE_KEY});text=r&&r.value;}catch(e){}}
+  if(!text){try{text=localStorage.getItem(STORE_KEY);}catch(e){}}
+  if(text){
+    try{applyState(JSON.parse(text));}   /* 첫 화면을 그릴 때 두 저장소에 다시 써서 서로 맞춘다 */
+    catch(e){ /* 읽지 못한 원본은 지우지 않고 따로 남겨둔다 */
+      try{localStorage.setItem(STORE_KEY+'.unreadable',text);}catch(e2){} }
+  }
+  storeReady=true;
+}
+
+function render(msg){
+  saveState();
+  if(locked){
+    document.body.classList.add('locked');
+    $('#view').innerHTML=vLock();
+    $('#toast').hidden=true;
+    document.querySelectorAll('[data-key]').forEach(function(b){
+      b.onclick=function(){
+        const k=b.dataset.key;
+        if(k==='del'){pinPad=pinPad.slice(0,-1);pinErr=false;render('');return;}
+        if(pinPad.length>=4)return;
+        pinPad+=k;pinErr=false;
+        if(pinPad.length===4){
+          if(pinPad===pin){locked=false;pinPad='';}
+          else{pinErr=true;pinPad='';}
+        }
+        render('');};});
+    return;
+  }
+  document.body.classList.remove('locked');
+  if(tab!=='set')wipeArmed=false;
+  if(tab!=='cal')sheetOpen=false;
+  const s=state();
+  $('#today').textContent=fmt(toDay(TODAY))+' '+DOW[new Date(toDay(TODAY)*86400000).getUTCDay()]+'요일';
+  $('#view').innerHTML=({cal:vCal,trip:vTrip,teen:vTeen,meno:vMeno,doc:vDoc,set:vSet})[tab](s);
+  renderNav();
+  if(tab==='cal')drawRibbon();
+  const toastEl=$('#toast');
+  toastEl.hidden=!msg;
+  if(msg){toastEl.textContent=msg;toastEl.style.animation='none';void toastEl.offsetWidth;toastEl.style.animation='';}
+  bind();
+}
+
+function drawRibbon(){
+  const end=toDay(TODAY),start=end-364,W=340,y=44;
+  const x=d=>((d-start)/364*W).toFixed(1);
+  let s='<line class="baseline" x1="0" y1="'+y+'" x2="'+W+'" y2="'+y+'"/>';
+  record.map(d=>toDay(d.date)).filter(d=>d>=start).forEach(function(d){
+    s+='<line class="tick" x1="'+x(d)+'" y1="'+(y-22)+'" x2="'+x(d)+'" y2="'+y+'"/>';});
+  s+='<line class="today-mark" x1="'+W+'" y1="'+(y-30)+'" x2="'+W+'" y2="'+(y+8)+'"/>';
+  for(let m=0;m<=11;m+=2){
+    const d=new Date(start*86400000);d.setUTCMonth(d.getUTCMonth()+m);d.setUTCDate(1);
+    const dd=Math.floor(d.getTime()/86400000);
+    if(dd<start||dd>end)continue;
+    s+='<text class="mlabel" x="'+x(dd)+'" y="'+(y+20)+'">'+(d.getUTCMonth()+1)+'월</text>';
+  }
+  const el=document.getElementById('ribbon');if(el)el.innerHTML=s;
+}
+
+/* ── 달력 + 기록 (메인) ── */
+function vCal(s){
+  const cur=new Date(Date.parse(calCursor+'T00:00:00Z'));
+  const y=cur.getUTCFullYear(),m=cur.getUTCMonth();
+  const first=Math.floor(Date.UTC(y,m,1)/86400000);
+  const dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  const pad=new Date(Date.UTC(y,m,1)).getUTCDay();
+  const flowOf={};record.forEach(function(d){flowOf[d.date]=d.flow;});
+  const mFrom=first, mTo=first+dim-1;
+  const pm=predMap(s.pred,TODAY,mFrom,mTo);
+  const fert=settings.showFertile?fertileMap(s.pred,TODAY,mFrom,mTo):new Map();
+
+  /* 날짜별 표시 종류 — rec 기록한 생리 / pp 생리 예상 / ppf 먼 예상 / ft 가임 가능.
+     같은 종류가 이어지면 하나의 띠로 그리고, 양 끝과 주의 처음·끝에서만 둥글린다. */
+  const kind=[];
+  for(let d=1;d<=dim;d++){
+    const day=first+d-1,f=flowOf[toISO(day)];
+    kind[d]=(f&&f!=='none')?'rec'
+      :pm.has(day)?(pm.get(day).indexOf('far')>0?'ppf':'pp')
+      :fert.has(day)?'ft':'';
+  }
+  const KIND_KO={rec:', 생리 기록',pp:', 생리 예상',ppf:', 생리 예상',ft:', 가임 가능'};
+  let cells='';
+  for(let i=0;i<pad;i++)cells+='<button class="day pad" tabindex="-1" aria-hidden="true"></button>';
+  for(let d=1;d<=dim;d++){
+    const day=first+d-1,iso=toISO(day),k=kind[d],col=(pad+d-1)%7,cls=['day'];
+    if(k){
+      cls.push('k-'+k);
+      if(col===0||d===1||kind[d-1]!==k)cls.push('cl');
+      if(col===6||d===dim||kind[d+1]!==k)cls.push('cr');
+      if((k==='pp'||k==='ppf')&&pm.get(day).indexOf('start')===0)cls.push('pstart');
+      if(k==='ft'&&fert.get(day)==='peak')cls.push('peak');
+    }
+    if(iso===TODAY)cls.push('today');
+    if(sheetOpen&&iso===selDate)cls.push('sel');
+    let dots='';
+    if(Object.keys(symptoms[iso]||{}).length)dots+='<i style="background:var(--sun)"></i>';
+    (medLog[iso]||[]).forEach(function(mid){
+      const md=meds.find(function(x){return x.id===mid;});
+      if(md&&md.name)dots+='<i style="background:'+md.color+'"></i>';});
+    cells+='<button class="'+cls.join(' ')+'" data-pick="'+iso+'" data-toggle="1" '+
+      'aria-label="'+(m+1)+'월 '+d+'일'+(iso===TODAY?', 오늘':'')+(KIND_KO[k]||'')+'">'+
+      '<span class="n">'+d+'</span>'+
+      (dots?'<span class="dots">'+dots+'</span>':'')+'</button>';
+  }
+
+  /* 선택한 날짜 입력 패널 */
+  const selDay=toDay(selDate);
+  const future=selDay>toDay(TODAY);
+  const selFlow=flowOf[selDate]||'none';
+  const sym=symptoms[selDate]||{};
+  const dow=DOW[new Date(selDay*86400000).getUTCDay()];
+  const title=(+selDate.slice(5,7))+'월 '+(+selDate.slice(8,10))+'일 ('+dow+')'+
+    (selDate===TODAY?' · 오늘':'');
+
+  const panel=!sheetOpen ? '' : future
+    ? '<div id="ovl" class="overlay"></div><div class="sheet"><div class="selhead"><h2>'+title+'</h2>'+
+      '<button class="mini-btn" id="sheetClose">닫기</button></div>'+
+      '<p class="why" style="margin-top:10px">아직 오지 않은 날이라 기록할 수 없어요. 달력에서 지난 날짜를 골라주세요.</p></div>'
+    : '<div id="ovl" class="overlay"></div><div class="sheet"><div class="selhead"><h2>'+title+'</h2>'+
+      '<button class="mini-btn" id="sheetClose">닫기</button></div>'+
+      '<div class="actrow">'+
+        '<button class="act start" id="mkStart"><b>생리 시작일</b><em>이 날부터 '+(profile.periodDays||5)+'일</em></button>'+
+        '<button class="act end" id="mkEnd"><b>생리 종료일</b><em>이 날까지로 조절</em></button>'+
+      '</div>'+
+      (selFlow!=='none'
+        ? '<div class="statusrow"><span>이 날은 <b>생리</b>로 기록되어 있어요</span>'+
+          '<button class="mini-btn" data-flow="none">지우기</button></div>'
+        : '<p class="hint" style="margin:14px 0 0">아직 이 날은 생리로 기록되어 있지 않아요</p>')+
+      (function(){
+        const on=SYM.filter(function(x){return sym[x[0]];});
+        const brief=on.length
+          ? on.map(function(x){return x[1]+(sym[x[0]]===2?' 심함':'');}).join(' · ')
+          : '없음';
+        const open=symOpen;
+        return '<button class="symhead" data-symtoggle><span class="label" style="margin:0">증상</span>'+
+          '<span class="brief">'+brief+'</span><span class="chev">'+(open?'–':'+')+'</span></button>'+
+          (open
+            ? '<div class="symgrid" style="margin-top:11px">'+
+              SYM.map(function(x){const lv=sym[x[0]]||0;
+                return '<button class="'+(lv?'on':'')+(lv===2?' hi':'')+'" data-sym="'+x[0]+'">'+
+                  '<span>'+x[1]+'</span><em>'+(lv?LV[lv]:'')+'</em></button>';}).join('')+
+              '</div><p class="note">한 번 누르면 약함, 다시 누르면 심함, 한 번 더 누르면 꺼집니다. '+
+              '증상은 적지 않아도 됩니다. 생리 날짜만 기록해도 주기 계산은 그대로 돌아가요.</p>'
+            : '');
+      })()+
+      (function(){
+        const active=meds.filter(function(m){return m.name;});
+        if(!active.length)return '';
+        const taken=medLog[selDate]||[];
+        return '<p class="label" style="margin-top:18px">약 복용</p><div class="medrow">'+
+          active.map(function(m){
+            const on=taken.indexOf(m.id)>=0;
+            return '<button class="medchip'+(on?' on':'')+'" data-med="'+m.id+'" '+
+              'style="'+(on?'background:'+m.color+';border-color:'+m.color+';color:#fff':'')+'">'+
+              '<i style="background:'+m.color+'"></i>'+m.name+'</button>';}).join('')+
+          '</div>';
+      })()+
+      '<p class="label" style="margin-top:18px">메모</p>'+
+      '<input type="text" id="memo" class="fld" style="margin-top:0" '+
+      'placeholder="남기고 싶은 말을 적어두세요" value="'+(notes[selDate]||'').replace(/"/g,'&quot;')+'">'+
+      '</div>';
+
+  const last=s.merged.length?s.merged[s.merged.length-1]:null;
+  const dayInCycle=last?toDay(TODAY)-last.startDay+1:null;
+  const irregular=s.st.stage==='EARLY_TRANSITION'||s.st.stage==='LATE_TRANSITION';
+  const od=overdueInfo(s.pred,TODAY);
+  const nw=nextWindow(s.pred,TODAY);
+  let nx;
+  if(od&&s.pred.conf!=='low'){
+    nx={v:'+'+od.late,u:'일',e:fmt(od.expected)+' 예상이었어요'};
+  }else if(nw&&s.pred.conf!=='low'){
+    const dleft=nw.center-toDay(TODAY);
+    nx={v:dleft<=0?'오늘':dleft+'',u:dleft<=0?'':'일 뒤',
+        e:fmt(nw.center)+' 예상 · '+(s.pred.assumed?'기본 '+s.pred.center+'일 주기':'±'+nw.width+'일')};
+  }else if(nw){
+    nx={v:'—',u:'',e:fmtShort(nw.from)+'–'+fmtShort(nw.to)+' 사이'};
+  }else{
+    nx={v:'—',u:'',e:'예측이 어려운 시기'};
+  }
+  const lens=s.cycles.slice(-3).map(function(c){return c.length;});
+
+  const CHEV_L='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  const CHEV_R='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const onTodayMonth=TODAY.slice(0,7)===calCursor.slice(0,7);
+
+  return '<div class="card calcard"><div class="calhead">'+
+    '<span class="mon">'+(m+1)+'월</span><span class="yr">'+y+'</span><span class="sp"></span>'+
+    (onTodayMonth?'':'<button class="mini-btn" data-pick="'+TODAY+'">오늘</button>')+
+    '<button class="navbtn" data-mv="-1" aria-label="이전 달">'+CHEV_L+'</button>'+
+    '<button class="navbtn" data-mv="1" aria-label="다음 달">'+CHEV_R+'</button></div>'+
+    '<div class="grid">'+DOW.map(function(x){return '<div class="dow">'+x+'</div>';}).join('')+cells+'</div>'+
+    '<div class="caplegend"><span><i style="background:var(--mark)"></i>기록한 생리</span>'+
+    (kind.indexOf('pp')>=0||kind.indexOf('ppf')>=0
+      ? '<span><i style="background:var(--mark-soft)"></i>생리 예상</span>' : '')+
+    (kind.indexOf('ppf')>=0
+      ? '<span><i style="background:var(--mark-softer);box-shadow:inset 0 0 0 1px var(--mark-soft)"></i>4번째 주기부터</span>' : '')+
+    (settings.showFertile&&fert.size?'<span><i style="background:var(--pine-soft)"></i>가임 가능</span>'+
+      '<span><i style="background:var(--pine-mid)"></i>가능성 높음</span>':'')+
+    (onTodayMonth?'<span><i class="ring"></i>오늘</span>':'')+
+    '<span><i class="dot" style="background:var(--sun)"></i>증상</span>'+
+    meds.filter(function(m){return m.name;}).map(function(m){
+      return '<span><i class="dot" style="background:'+m.color+'"></i>'+m.name+'</span>';}).join('')+
+    '</div>'+
+    '<p class="hint" style="margin-top:14px">날짜를 누르면 기록 창이 열립니다. 시작일과 종료일만 찍으면 사이는 자동으로 채워져요</p></div>'+
+
+  (s.flag?'<div class="card flag"><h2>'+s.flag.title+'</h2><p class="why">'+s.flag.msg+'</p></div>':'')+
+
+  (record.length===0
+    ? '<div class="card"><h2>첫 기록을 남겨보세요</h2>'+
+      '<ol class="steps">'+
+      '<li>달력에서 <b>생리를 시작한 날</b>을 누르세요. 기록 창이 열립니다.</li>'+
+      '<li><b>생리 시작일</b>을 누르면 '+(profile.periodDays||5)+'일이 한 번에 채워져요.</li>'+
+      '<li>실제로 다르게 끝났으면 그날을 눌러 <b>생리 종료일</b>로 조절하세요.</li></ol>'+
+      '<p class="note">오늘이 아니어도 되니 기억나는 지난 날부터 넣으셔도 좋아요. '+
+      '한 번만 기록해도 기본 '+profile.avgCycle+'일 주기로 다음 생리 예상이 그려지고, '+
+      '두 번째 기록부터는 실제 주기로 바뀝니다.<br><br>'+
+      '평소 주기나 생리 기간이 다르면 오른쪽 위 설정에서 미리 맞춰두세요. 증상과 약은 적지 않아도 괜찮습니다.</p></div>'
+    :
+    '<div class="facts" style="margin-bottom:13px">'+
+      '<div class="fact"><span>이번 주기</span><b>'+(dayInCycle?dayInCycle+'<span> 일째</span>':'—')+'</b><em>'+
+        (last?fmt(last.startDay)+' 시작':'기록 없음')+'</em></div>'+
+      '<div class="fact"><span>다음 생리</span><b>'+nx.v+
+        (nx.u?'<span> '+nx.u+'</span>':'')+
+        '</b><em>'+nx.e+'</em></div></div>'+
+    '<div class="card"><p class="label">지난 12개월</p>'+
+      '<div class="ribbon"><svg id="ribbon" viewBox="0 0 340 72" preserveAspectRatio="none"></svg></div>'+
+      '<div class="legend"><span>세로선 = 생리한 날</span><span>최근 주기 '+
+        (lens.length?lens.join(' · ')+'일':'—')+'</span></div></div>')+
+
+  (s.pred.ok&&s.pred.assumed&&!od
+    ? '<div class="card"><p class="label">참고</p>'+
+      '<h2>아직 기본 '+s.pred.center+'일 주기로 계산 중이에요</h2>'+
+      '<p class="why">주기는 &lsquo;생리 시작일에서 다음 시작일까지&rsquo;라서 두 번은 기록해야 알 수 있습니다. '+
+      '그때까지는 기본값으로 그려두고, 다음 생리를 기록하면 <b>실제 주기로 바뀝니다.</b></p>'+
+      '<p class="note">평소 주기를 알고 계시면 설정에서 바꿔주세요. 그러면 처음부터 더 잘 맞습니다.</p></div>'
+    : '')+
+  (od&&s.pred.conf!=='low'
+    ? '<div class="card"><p class="label">다음 생리</p>'+
+      '<h2>'+od.late+'일 늦어지고 있어요</h2>'+
+      '<p class="why">'+fmt(od.expected)+' 무렵으로 예상했는데 아직 기록이 없습니다. '+
+      '한두 주 밀리는 일은 스트레스, 수면 부족, 여행, 체중 변화만으로도 흔히 일어나요. '+
+      '시작하면 달력에 기록해주세요. 바로 다시 계산됩니다.</p>'+
+      '<p class="note">'+(od.late>=60
+        ? '60일을 넘겼습니다. 폐경 이행기 신호일 수도 있고 다른 원인일 수도 있으니 한 번 진료를 받아보세요.'
+        : '90일이 넘도록 소식이 없으면 진료를 받아보시는 게 좋습니다. 임신 가능성이 있다면 먼저 확인해보세요.')+
+      '</p></div>'
+    : '')+
+  (s.pred.ok&&s.pred.conf==='low'&&nw
+    ? '<div class="card"><p class="label">다음 생리</p>'+
+      '<h2>'+fmtShort(nw.from)+' – '+fmtShort(nw.to)+' 사이</h2>'+
+      '<p class="why">최근 주기가 '+s.pred.lo+'일에서 '+s.pred.hi+'일까지 차이가 나서 하루를 짚을 수 없습니다. '+
+      '달력에 칠하면 한 달이 통째로 덮여 오히려 안 보이니, 여기 글자로만 적어둡니다.</p>'+
+      '<p class="note">주기가 다시 일정해지면 달력에 시작 예상일이 표시됩니다.</p></div>'
+    : '')+
+  (settings.showFertile&&s.pred.ok&&!fert.size
+    ? '<div class="card"><p class="label">가임 가능 기간</p><h2>지금은 표시하지 않습니다</h2>'+
+      '<p class="why">배란일은 다음 생리 시작일에서 거꾸로 계산합니다. 그런데 최근 주기가 '+
+      s.pred.lo+'일에서 '+s.pred.hi+'일까지 차이가 나서, 그렇게 계산하면 가임 구간이 두 달 넘게 벌어집니다. '+
+      '달력을 온통 칠해놓고 &lsquo;이 안 어딘가&rsquo;라고 하는 건 도움이 되지 않아 표시를 접어뒀어요.</p>'+
+      '<p class="note">주기가 다시 안정되면 자동으로 다시 나타납니다. '+
+      '이 시기에 배란일을 알고 싶으시면 배란 검사지나 기초체온이 달력보다 정확합니다.</p></div>'
+    : '')+
+
+  panel;
+}
+
+/* ── 여행 ── */
+function monthOptions(){
+  const out=[{v:'soon',t:'가까운 날 안에서'}];
+  const d=new Date(Date.parse(TODAY+'T00:00:00Z'));
+  for(let i=0;i<12;i++){
+    const m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+i,1));
+    out.push({v:m.toISOString().slice(0,7),t:m.getUTCFullYear()+'년 '+(m.getUTCMonth()+1)+'월'});
+  }
+  return out;
+}
+function tripRange(){
+  if(trip.month==='soon')return[toISO(toDay(TODAY)+1),toISO(toDay(TODAY)+90)];
+  const y=+trip.month.slice(0,4),m=+trip.month.slice(5,7)-1;
+  return[toISO(Math.max(Math.floor(Date.UTC(y,m,1)/86400000),toDay(TODAY)+1)),
+         toISO(Math.floor(Date.UTC(y,m+1,0)/86400000))];
+}
+function vTrip(s){
+  if(!s.pred.ok)return '<h1 class="screen">여행</h1><p class="screen-sub">'+s.pred.reason+'</p>';
+  const r=tripRange(),from=r[0],to=r[1];
+  const wins=findWindows(s.pred,TODAY,trip.len,from,to);
+  const cyclesOut=s.pred.windows.filter(function(w){return w.center<=toDay(to);}).length;
+  const spreadAt=cyclesOut?Math.round(s.pred.spread*Math.sqrt(cyclesOut)):0;
+  const confText={high:'주기가 안정적이라 예측이 비교적 잘 맞습니다.',
+    mid:'주기에 편차가 있어 며칠 밀릴 수 있습니다.',
+    low:'최근 주기가 '+s.pred.lo+'–'+s.pred.hi+'일로 편차가 큽니다. 날짜를 고르되 대비는 함께 챙겨가세요.'}[s.pred.conf];
+  const farNote=(trip.month!=='soon'&&cyclesOut>=3)
+    ?'이 시기는 지금부터 '+cyclesOut+'번째 주기라 예상 폭이 ±'+spreadAt+'일까지 벌어집니다. 예약은 잡되, 출발 2주 전에 다시 확인하세요.':'';
+  const a=toDay(from),b=toDay(to);
+  let strip='';
+  const step=Math.max(1,Math.round((b-a)/90));
+  for(let d=a;d<=b;d+=step){
+    let rr=0;
+    s.pred.windows.forEach(function(w){if(d>=w.from&&d<=w.to)
+      rr=Math.max(rr,(d>=w.center&&d<=w.center+s.pred.dur-1)?1:.55);});
+    strip+='<div style="background:'+(rr===0?'#DDE3DE':rr<1?'var(--mark-dot)':'var(--mark)')+'"></div>';
+  }
+  const clear=wins.filter(function(w){return w.avg===0;}).length;
+
+  return '<h1 class="screen">여행 날짜 고르기</h1>'+
+  '<p class="screen-sub">수영이나 온천처럼 물에 들어가는 일정을 겹치지 않게 잡아드려요.</p>'+
+  '<div class="card"><p class="label">며칠 일정인가요</p><div class="seg">'+
+    [2,3,5].map(function(n){return '<button class="'+(trip.len===n?'on':'')+'" data-len="'+n+'">'+n+'일</button>';}).join('')+
+    (function(){const custom=[2,3,5].indexOf(trip.len)<0;
+      return '<label class="numcell'+(custom?' on':'')+'" for="lenIn">'+
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>'+
+        '<input id="lenIn" type="number" min="1" max="30" step="1" placeholder="직접" '+
+        'value="'+(custom?trip.len:'')+'" aria-label="일정 일수 직접 입력">'+
+        (custom?'<span>일</span>':'')+'</label>';})()+
+    '</div><p class="hint">2·3·5일이 아니면 마지막 칸에 직접 적어주세요</p>'+
+    '<p class="label" style="margin-top:16px">언제 가시나요</p>'+
+    '<select id="mon">'+monthOptions().map(function(o){
+      return '<option value="'+o.v+'"'+(trip.month===o.v?' selected':'')+'>'+o.t+'</option>';}).join('')+'</select></div>'+
+  '<div class="card"><p class="label">추천 날짜</p>'+
+    (wins.length?wins.map(function(w,i){
+      const bd=w.avg===0?['b-good','겹칠 확률 낮음']:w.avg<.3?['b-ok','대체로 안전']:['b-bad','겹칠 수 있음'];
+      const nights=w.end-w.start;
+      return '<div class="win"><span class="rank">'+(i+1)+'</span><div>'+
+        '<div class="dates">'+fmtShort(w.start)+' – '+fmtShort(w.end)+
+        '<span class="badge '+bd[0]+'">'+bd[1]+'</span></div>'+
+        '<div class="meta">'+nights+'박 '+(nights+1)+'일 · 예상 출혈 구간과 '+
+        (w.avg===0?'겹치지 않아요':'일부 겹칩니다')+'</div></div></div>';}).join('')
+      :'<p class="why">이 기간 안에 '+trip.len+'일을 넣을 자리가 없어요. 일정을 줄이거나 다른 달을 골라보세요.</p>')+
+    (clear===0&&wins.length?'<p class="note">이 달은 어느 날짜를 골라도 겹칠 가능성이 남아 있어요. 위 순서는 그중 나은 쪽입니다.</p>':'')+
+    '<p class="note">'+confText+(farNote?'<br><br>'+farNote:'')+'</p></div>'+
+  '<div class="card"><p class="label">'+(trip.month==='soon'?'앞으로 3개월':trip.month.slice(0,4)+'년 '+(+trip.month.slice(5,7))+'월')+'</p>'+
+    '<div class="strip">'+strip+'</div>'+
+    '<div class="barfoot"><span>'+fmtShort(a)+'</span><span>'+fmtShort(b)+'</span></div>'+
+    '<p class="note">진한 칸이 출혈 예상일, 옅은 칸이 앞뒤로 밀릴 수 있는 여유 구간입니다.</p></div>';
+}
+
+/* ── 초경 ── */
+function teenNormal(gy){
+  if(gy<1)return{lo:21,hi:45,txt:'첫 해에는 21~45일 사이면 정상 범위예요. 평균은 32일쯤입니다.'};
+  if(gy<2)return{lo:21,hi:45,txt:'2년째에도 21~45일 사이면 정상이에요. 조금씩 간격이 좁아집니다.'};
+  if(gy<3)return{lo:21,hi:40,txt:'3년째가 되면 대부분 어른과 비슷한 21~34일로 자리를 잡아요.'};
+  return{lo:21,hi:35,txt:'이제 어른과 같은 기준(21~35일)으로 봐도 되는 시기예요.'};
+}
+function menarcheBase(eps0){
+  const M=profile.menarche;
+  if(M.precision==='day')
+    return{day:toDay(M.date),approx:false,label:'첫 생리 '+fmt(toDay(M.date))};
+  if(M.precision==='month'){
+    const d=toDay(M.month+'-15');
+    return{day:d,approx:true,label:'첫 생리 '+M.month.replace('-','년 ')+'월쯤'};
+  }
+  if(eps0.length)
+    return{day:eps0[0].startDay,approx:true,unknown:true,
+      label:'기록을 시작한 '+fmt(eps0[0].startDay)+'부터 셉니다'};
+  return{day:toDay(TODAY),approx:true,unknown:true,label:'초경일을 아직 모릅니다'};
+}
+/* 초경일 입력기 — 설정과 초경 탭이 같은 것을 쓴다 */
+function menarcheEditor(){
+  const M=profile.menarche;
+  return '<select id="mprec">'+
+    [['unknown','기억나지 않아요'],['age','나이만 기억나요'],
+     ['month','그 달쯤만 기억나요'],['day','날짜까지 정확히 알아요']]
+    .map(function(o){return '<option value="'+o[0]+'"'+(M.precision===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+
+    '</select>'+
+    (M.precision==='day'
+      ? '<input type="date" id="mday" class="fld" value="'+M.date+'" max="'+TODAY+'">'
+      : M.precision==='month'
+        ? '<input type="month" id="mmon" class="fld" value="'+M.month+'" max="'+TODAY.slice(0,7)+'">'
+        : M.precision==='age'
+          ? '<label class="numcell on" for="mAge" style="width:7em;margin-top:9px">'+
+            '<input id="mAge" type="number" min="8" max="20" step="1" placeholder="—" '+
+            'value="'+(M.age||'')+'" aria-label="초경 나이">세</label>'
+          : '');
+}
+function vTeen(s){
+  const eps=s.merged, cycles=s.cycles;
+  const base=menarcheBase(eps);
+  const gynDays=Math.max(0,toDay(TODAY)-base.day);
+  const gy=base.unknown?0:gynDays/365.25;
+  const yy=Math.floor(gynDays/365.25), mm=Math.round((gynDays%365.25)/30.44);
+  const norm=teenNormal(gy);
+  const lastStart=eps.length?eps[eps.length-1].startDay:base.day;
+  const since=toDay(TODAY)-lastStart;
+  const recent=cycles.slice(-6).map(function(c){return c.length;});
+  const inRange=recent.filter(function(l){return l>=norm.lo&&l<=norm.hi;}).length;
+  const settled=gy>=2&&recent.length>=4&&inRange>=recent.length-1&&
+    (Math.max.apply(null,recent)-Math.min.apply(null,recent))<=9;
+
+  const alerts=[];
+  if(since>=90)alerts.push('마지막 생리가 시작된 지 '+since+'일이 지났어요. 90일을 넘긴 경우에는 첫 해라도 병원에서 확인해보는 게 좋습니다.');
+  const shortC=cycles.slice(-6).find(function(c){return c.length<21;});
+  if(shortC)alerts.push('생리가 '+shortC.length+'일 만에 다시 시작된 적이 있어요. 21일보다 짧은 간격은 확인이 필요합니다.');
+  const longEp=eps.slice(-6).find(function(e){return e.duration>7;});
+  if(longEp)alerts.push('출혈이 '+longEp.duration+'일 이어진 기록이 있어요. 7일을 넘으면 확인이 필요합니다.');
+
+  const G=120, pct=function(d){return Math.min(100,d/G*100);};
+  const col=since<=norm.hi?'var(--pine)':since<90?'var(--sun)':'var(--mark)';
+  const gauge='<div class="gauge"><i style="width:'+pct(since)+'%;background:'+col+'"></i>'+
+    '<em style="left:'+pct(norm.lo)+'%"></em><span style="left:'+pct(norm.lo)+'%">'+norm.lo+'일</span>'+
+    '<em style="left:'+pct(norm.hi)+'%"></em><span style="left:'+pct(norm.hi)+'%">'+norm.hi+'일</span>'+
+    '<em style="left:'+pct(90)+'%"></em><span style="left:'+pct(90)+'%">90일</span></div>';
+  const list=cycles.slice(-12).map(function(c){
+    const cls=c.length>=norm.lo&&c.length<=norm.hi?'':(c.length>=90||c.length<21?'far':'out');
+    return '<b class="'+cls+'">'+c.length+'</b>';}).join('');
+
+  /* 예측 대신 범위 */
+  let outlook;
+  if(settled){
+    const lo2=Math.min.apply(null,recent), hi2=Math.max.apply(null,recent);
+    outlook='주기가 자리를 잡아가고 있어요. 다음 생리는 <b>'+fmtShort(lastStart+lo2)+'에서 '+
+      fmtShort(lastStart+hi2)+' 사이</b>일 가능성이 높지만, 아직 하루를 콕 집어 말하긴 이릅니다.';
+  }else{
+    outlook='아직 <b>날짜를 예측할 수 있는 단계가 아니에요.</b> 대신 '+norm.lo+'일에서 '+norm.hi+
+      '일 사이에 오면 정상, 90일을 넘으면 확인 — 이 두 가지만 보면 됩니다.';
+  }
+
+  if(!eps.length&&profile.menarche.precision==='unknown'){
+    return '<h1 class="screen">초경 이후</h1>'+
+    '<p class="screen-sub">초경 직후 몇 년은 건너뛰는 게 정상입니다. 이 화면은 그 범위 안에 있는지만 봐요.</p>'+
+    '<div class="card"><h2>아직 기록이 없어요</h2>'+
+    '<p class="why">이 탭은 <b>초경을 지난 지 얼마 안 된 사람</b>을 위한 화면입니다. '+
+    '초경일을 알면 아래에서 골라주세요. 모르셔도 첫 기록부터 세면 되니 괜찮습니다.</p>'+
+    '<p class="note">생리 기록은 달력 탭에서 남깁니다. 이 탭은 그 기록을 초경 이후 기준으로 다시 읽어줍니다. '+
+    '초경 후 5~6년이 지났다면 설정에서 이 탭을 꺼두셔도 됩니다.</p></div>'+
+    '<div class="card"><p class="label">초경일</p>'+menarcheEditor()+'</div>'+
+    '<details class="ex"><summary>아직 초경 전이라면</summary><div class="body">'+
+      '<p>보통 <b>가슴이 나오기 시작한 지 2~3년 뒤</b>에 초경을 합니다. 한국 여아의 평균은 대략 12세 전후예요.</p>'+
+      '<p><b>만 15세가 되도록 초경이 없으면</b> 한 번 진료를 받아보세요. 98%는 15세 전에 시작합니다. '+
+      '가슴 발달이 시작된 지 3년이 지났는데 없을 때도 마찬가지입니다.</p>'+
+      '<p>반대로 10.5세 이전에 시작하면 이른 편으로 봅니다. 이 경우에도 소아청소년과에서 상담받아보세요.</p>'+
+    '</div></details>';
+  }
+
+  if(!base.unknown&&gy>=5){
+    return '<h1 class="screen">초경 이후</h1>'+
+    '<p class="screen-sub">초경으로부터 '+yy+'년이 지났어요.</p>'+
+    '<div class="card"><h2>이제 이 화면은 필요 없어요</h2>'+
+    '<p class="why">이 탭은 <b>초경 후 5년 안</b>에 도움이 되는 화면입니다. '+
+    '그 무렵이면 주기가 자리를 잡아서, 달력 탭의 예상과 폐경 탭의 판정이 훨씬 잘 맞아요.</p>'+
+    '<p class="note">설정 → 화면에서 이 탭을 꺼두셔도 됩니다. 기록은 그대로 남고 언제든 다시 켤 수 있어요. '+
+    '초경일도 그대로 저장되어 진료 요약에 들어갑니다.</p></div>'+
+    '<div class="card"><p class="label">초경일</p>'+menarcheEditor()+'</div>';
+  }
+
+  return '<h1 class="screen">초경 이후</h1>'+
+  '<p class="screen-sub">초경 후 몇 년 동안은 건너뛰는 게 정상이에요. 이 화면은 정상 범위 안에 있는지만 봅니다.</p>'+
+  (alerts.length?'<div class="card flag"><h2>한 번 확인해보세요</h2>'+
+    alerts.map(function(a){return '<p class="why" style="margin-bottom:8px">'+a+'</p>';}).join('')+'</div>':'')+
+  '<div class="hero" style="padding-top:0"><div class="eyebrow">'+
+    (base.unknown?'기록을 시작한 뒤':(base.approx?'초경으로부터 약':'초경으로부터'))+'</div>'+
+    '<div class="count"><span>'+yy+'</span><span class="unit">년</span>'+
+    '<span style="font-size:44px">'+mm+'</span><span class="unit">개월</span></div>'+
+    '<div class="sub">'+base.label+'</div></div>'+
+
+  '<div class="card"><p class="label">초경일</p>'+menarcheEditor()+
+    '<p class="note">'+(base.unknown
+      ? '초경일을 몰라도 괜찮아요. 기록을 시작한 날부터 세고, 정상 범위는 가장 넓은 기준(21~45일)으로 봅니다. 90일 규칙은 언제나 그대로 적용돼요.'
+      : base.approx
+        ? '그 달 중순을 기준으로 계산해요. 며칠 차이는 판단에 영향을 주지 않습니다.'
+        : '')+'</p></div>'+
+  '<div class="card"><p class="label">마지막 생리 이후</p><h2>'+since+'일째</h2>'+
+    '<p class="why">'+outlook+'</p>'+gauge+
+    '<div class="barfoot"><span>0일</span><span>120일</span></div>'+
+    '<p class="note">'+norm.txt+'</p></div>'+
+  '<div class="card"><p class="label">지금까지의 주기 (일)</p><div class="cyclist">'+list+'</div>'+
+    '<div class="lenfoot"><span>최근 '+recent.length+'번 중 '+inRange+'번이 정상 범위</span>'+
+    '<span>'+(settled?'자리를 잡아가는 중':'아직 들쭉날쭉한 시기')+'</span></div>'+
+    '<p class="note">초록은 정상 범위('+norm.lo+'–'+norm.hi+'일), 주황은 벗어난 주기, 붉은색은 확인이 필요한 주기입니다.</p></div>'+
+
+  '<details class="ex"><summary>왜 다음 날짜를 안 알려주나요?</summary><div class="body">'+
+    '<p>아직 날짜를 맞힐 수 있을 만큼 규칙이 생기지 않았기 때문이에요. 다른 앱이 보여주는 날짜는 <b>평균을 그냥 더한 숫자</b>라서, 이 시기에는 거의 맞지 않아요.</p>'+
+    '<p>전 세계 3천 명을 조사해 봤더니, 첫 생리에서 두 번째 생리까지 <b>절반은 34일 안에</b> 왔어요. 그런데 <b>10명 중 4명은 40일이 넘었고, 10명 중 1명은 두 달이 넘게</b> 걸렸어요. 반대로 20일 만에 온 사람도 있었고요.</p>'+
+    '<p>이렇게 폭이 넓은데 하루를 콕 집어 알려주면 오히려 헷갈리겠죠. 그래서 이 앱은 날짜 대신 <b>정상 범위 안에 있는지</b>를 보여줘요. 날짜를 믿고 있다가 갑자기 시작해서 당황하는 것보다, <b>가방에 생리대를 하나 넣어두는 편</b>이 훨씬 마음이 편합니다.</p>'+
+    '<p>2년쯤 지나 주기가 자리를 잡으면 그때는 범위를 좁혀서 알려줄게요.</p>'+
+  '</div></details>'+
+  '<details class="ex"><summary>왜 건너뛰나요?</summary><div class="body">'+
+    '<p>초경을 한 뒤 얼마 동안은 <b>배란이 매달 일어나지는 않아요.</b> 뇌와 난소가 주고받는 신호가 아직 손발을 맞추는 중이거든요. 초경 후 2년쯤까지는 배란 없이 지나가는 달이 더 많다는 연구도 있어요.</p>'+
+    '<p>배란이 없으면 생리도 건너뛰거나 늦어져요. 그러니까 <b>한 달을 건너뛰는 건 이 시기에 자연스러운 일</b>이지 몸에 문제가 생긴 게 아니에요.</p>'+
+    '<p>특히 <b>첫 번째와 두 번째 생리 사이가 가장 많이 벌어져요.</b> 다섯 번째쯤 되면 대체로 한 달 간격에 가까워집니다.</p>'+
+    '<p class="src">WHO 다기관 연구(3,073명), 미국산부인과학회·미국소아과학회 공동 지침</p>'+
+  '</div></details>'+
+  '<details class="ex"><summary>언제쯤 규칙적이 되나요?</summary><div class="body">'+
+    '<p>조급해하지 않아도 돼요. <b>초경 후 3년 안에 10명 중 6~8명은</b> 어른과 비슷한 21~34일 간격이 됩니다.</p>'+
+    '<p>완전히 자기 주기가 자리 잡는 건 초경 후 5~6년쯤, 나이로는 스무 살 무렵이에요.</p>'+
+    '<p>초경이 늦게 시작했다면 자리 잡는 데 시간이 조금 더 걸리기도 해요. 그것도 정상이에요.</p>'+
+  '</div></details>'+
+  '<details class="ex"><summary>병원에 가야 하는 신호</summary><div class="body"><ul>'+
+    '<li><b>90일 이상 생리가 없을 때</b> — 초경 후 첫 해라도 해당됩니다</li>'+
+    '<li>생리 간격이 <b>21일보다 짧을 때</b></li>'+
+    '<li>출혈이 <b>7일을 넘길 때</b></li>'+
+    '<li><b>1~2시간마다</b> 생리대를 갈아야 할 만큼 양이 많을 때, 또는 멍이 잘 들 때</li>'+
+    '<li><b>만 15세가 되도록 초경이 없을 때</b> — 98%는 15세 전에 시작합니다. 가슴 발달이 시작된 지 3년이 지났는데 없을 때도 포함됩니다</li>'+
+    '<li>진통제를 먹어도 학교를 못 갈 만큼 아플 때</li></ul>'+
+    '<p>초경 후 2년 안에 들쭉날쭉한 것 자체는 대부분 검사가 필요 없어요. 다만 <b>위에 적힌 것 중 하나라도 해당하면</b> 시기와 상관없이 확인해보는 게 좋아요.</p>'+
+    '<p>혼자 걱정하지 말고 <b>부모님이나 보건 선생님께 이야기하세요.</b> 부끄러운 일이 전혀 아니고, 어른들도 다 겪은 일이에요. 병원에 갈 때는 보호자와 함께 가면 됩니다.</p>'+
+  '</div></details>'+
+  '<details class="ex"><summary>초경은 보통 언제 하나요?</summary><div class="body">'+
+    '<p>한국 여아의 평균 초경 나이는 <b>대략 12세 전후</b>입니다. 조사에 따라 11.8세에서 12.6세까지 다르게 나오는데, 지난 20~30년 동안 계속 빨라져 왔습니다.</p>'+
+    '<p>보통 <b>가슴이 나오기 시작한 지 2~3년 뒤</b>에 초경을 해요. 일찍 발달이 시작됐다면 그 사이가 더 길어지기도 합니다.</p>'+
+    '<p>친구보다 빨라도 늦어도 이상한 게 아니에요. 사람마다 시간표가 다를 뿐입니다. 다만 10살 반이 되기 전에 시작했다면 소아청소년과에서 한 번 상담받아보세요.</p>'+
+    '<p class="src">인제대 상계백병원 연구(청소년건강행태조사 35만 명), 서울대 의대 연구</p>'+
+  '</div></details>'+
+  '<div class="card"><p class="why">이 화면은 기록을 정리해서 보여줄 뿐이고 진단을 하지는 않아요. '+
+  '걱정되는 게 있으면 부모님이나 보건 선생님께 먼저 이야기하고, 병원은 보호자와 함께 가세요.</p></div>';
+}
+
+/* ── 폐경 ── */
+function vMeno(s){
+  const all=record.map(function(d){return toDay(d.date);}).sort(function(a,b){return a-b;});
+  const last=all.length?all[all.length-1]:toDay(TODAY);
+  const elapsed=Math.max(0,toDay(TODAY)-last);
+  let best=0;for(let i=1;i<all.length;i++)best=Math.max(best,all[i]-all[i-1]-1);
+  best=Math.max(best,elapsed);
+  const lens=s.cycles.slice(-9),maxLen=Math.max.apply(null,lens.map(function(c){return c.length;}).concat([1]));
+  const active=s.st.stage==='EARLY_TRANSITION'||s.st.stage==='LATE_TRANSITION'||s.st.stage==='POSTMENOPAUSE';
+
+  return '<h1 class="screen">폐경 이행</h1>'+
+  '<p class="screen-sub">'+(active?'기록에서 읽어낸 지금의 위치입니다.':'아직 이행기 신호는 보이지 않아요. 어떤 신호를 보는지만 적어둡니다.')+'</p>'+
+  (s.flag?'<div class="card flag"><h2>'+s.flag.title+'</h2><p class="why">'+s.flag.msg+'</p></div>':'')+
+  '<div class="card"><p class="label">지금 어디쯤</p><h2>'+STAGE_LABEL[s.st.stage]+'</h2>'+
+    '<p class="why">'+s.st.reason+'</p>'+
+    (active?'':'<p class="note">주기 길이가 7일 이상 들쭉날쭉해지거나, 60일 넘게 쉬어가는 달이 생기면 이 화면이 바뀝니다.</p>')+'</div>'+
+  (active?
+    '<div class="card"><p class="label">폐경까지</p>'+
+    '<div class="bar"><i style="width:'+Math.min(100,elapsed/POST_DAYS*100)+'%"></i></div>'+
+    '<div class="barfoot"><span><b>'+elapsed+'</b> / 365일</span>'+
+    '<span>가장 길었던 기간 <b>'+best+'일</b></span></div>'+
+    '<p class="note">중간에 출혈이 있으면 다시 0일부터 셉니다. 이행기에는 흔한 일이에요.</p></div>'+
+    '<div class="card"><p class="label">주기 길이</p><div class="lens">'+
+    lens.map(function(c){return '<div class="'+(c.length>=60?'long':'')+'" style="height:'+
+      (c.length/maxLen*100)+'%"></div>';}).join('')+'</div>'+
+    '<div class="lenfoot"><span>'+lens.length+'개 주기</span><span>'+
+    Math.min.apply(null,lens.map(function(c){return c.length;}))+'일 – '+maxLen+'일</span></div></div>':'')+
+
+  '<details class="ex"><summary>지금 몸에서 일어나는 일</summary><div class="body">'+
+    '<p>난소가 하루아침에 멈추는 게 아니라, <b>몇 년에 걸쳐 서서히 활동을 줄여갑니다.</b> 이 기간을 폐경 이행기라고 불러요.</p>'+
+    '<p>이행기에는 배란이 되는 달과 안 되는 달이 섞입니다. 그래서 주기가 짧아졌다 길어졌다 하고, 양도 달마다 달라집니다. <b>불규칙해진 것 자체가 이 시기의 정상적인 모습</b>이에요.</p>'+
+    '<p>기간은 사람마다 달라서 <b>평균 4~7년</b>, 짧으면 2년 길면 8년까지 이어집니다. 한국 여성의 평균 폐경 나이는 <b>만 49~50세</b>이고, 40세에서 58세 사이면 정상 범위로 봅니다.</p>'+
+  '</div></details>'+
+  '<details class="ex"><summary>왜 12개월을 세나요?</summary><div class="body">'+
+    '<p>폐경은 검사 한 번으로 확정하는 게 아니라, <b>마지막 생리로부터 12개월이 지났을 때 되돌아보며 붙이는 이름</b>입니다. 그래서 지나고 나서야 알 수 있어요.</p>'+
+    '<p>10개월을 쉬었다가 다시 한 번 나오는 일은 이행기에 드물지 않습니다. 그럴 때 카운트는 0일로 돌아가는데, <b>실패가 아니라 아직 이행기 안에 있다는 뜻</b>일 뿐입니다.</p>'+
+    '<p>다만 <b>12개월이 지난 뒤에 나오는 출혈은 다릅니다.</b> 양이 적더라도 반드시 진료를 받아보세요.</p>'+
+  '</div></details>'+
+  '<details class="ex"><summary>알아두면 좋은 것</summary><div class="body">'+
+    '<p><b>임신 가능성은 남아 있습니다.</b> 이행기에도 배란이 되는 달이 있기 때문에, 12개월이 지나기 전까지는 피임이 필요합니다.</p>'+
+    '<p>안면홍조, 밤에 땀에 젖어 깨는 일, 잠이 얕아지는 것, 기분 기복, 관절통, 집중이 잘 안 되는 느낌은 모두 이 시기에 흔한 증상입니다. 참고 견뎌야 하는 것이 아니라 <b>치료로 나아질 수 있는 것들</b>이니 산부인과에서 상담해보세요.</p>'+
+    '<p>기록을 남겨두면 진료실에서 훨씬 정확한 이야기를 나눌 수 있습니다. 진료 탭에서 요약을 뽑아 가세요.</p>'+
+  '</div></details>';
+}
+
+
+/* ── 잠금 화면 ── */
+function vLock(){
+  const dots=[0,1,2,3].map(function(i){
+    return '<i class="'+(i<pinPad.length?'on':'')+'"></i>';}).join('');
+  const keys=['1','2','3','4','5','6','7','8','9','','0','del'];
+  return '<div class="lockwrap">'+
+    '<div class="lockhead"><h2>비밀번호를 입력하세요</h2>'+
+      '<p>'+(pinErr?'비밀번호가 맞지 않아요. 다시 입력해주세요.':'이 기기에만 저장된 기록입니다.')+'</p></div>'+
+    '<div class="pindots'+(pinErr?' err':'')+'">'+dots+'</div>'+
+    '<div class="keypad">'+keys.map(function(k){
+      if(k==='')return '<span></span>';
+      if(k==='del')return '<button data-key="del" aria-label="지우기">⌫</button>';
+      return '<button data-key="'+k+'">'+k+'</button>';}).join('')+'</div></div>';
+}
+
+/* ── 설정 ── */
+const DATA_VERSION=1;
+function exportPayload(){
+  return JSON.stringify({
+    app:'cycle-log', version:DATA_VERSION, exportedAt:TODAY,
+    profile:profile, settings:settings,
+    record:record, symptoms:symptoms, notes:notes, medLog:medLog, meds:meds
+  },null,1);
+}
+function doExport(){
+  const text=exportPayload();
+  try{
+    const blob=new Blob([text],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='주기기록_'+TODAY.replace(/-/g,'')+'.json';
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+    render('파일로 내보냈습니다.');
+  }catch(e){ render('파일 저장이 막혀 있어요. 아래 상자의 내용을 복사해 두세요.'); }
+}
+function applyImport(text){
+  let d;
+  try{ d=JSON.parse(text); }
+  catch(e){ render('파일을 읽지 못했습니다. 내보내기로 만든 파일이 맞는지 확인해주세요.'); return; }
+  if(!d||d.app!=='cycle-log'||!Array.isArray(d.record)){
+    render('이 앱에서 만든 기록 파일이 아닙니다.'); return; }
+  if(d.version>DATA_VERSION){
+    render('더 최신 버전에서 만든 파일이에요. 앱을 업데이트한 뒤 다시 시도해주세요.'); return; }
+  const span=function(arr){
+    if(!arr||!arr.length)return '없음';
+    const ds=arr.map(function(x){return x.date;}).sort();
+    return '출혈 '+arr.length+'일 (' + ds[0] + ' ~ ' + ds[ds.length-1] + ')';};
+  const ok=window.confirm(
+    '지금 이 기기에 있는 기록이 모두 지워집니다.\n\n'+
+    '지워질 기록  ' + span(record) + '\n'+
+    '불러올 기록  ' + span(d.record) + '\n\n'+
+    '두 기록이 합쳐지는 것이 아니라 통째로 바뀝니다. 되돌릴 수 없습니다.\n계속할까요?');
+  if(!ok)return;
+  record=d.record.slice();
+  symptoms=d.symptoms||{};
+  notes=d.notes||{};
+  medLog=d.medLog||{};
+  if(Array.isArray(d.meds))meds=d.meds;
+  if(d.profile)profile=Object.assign(profile,d.profile);
+  if(d.settings)settings=Object.assign(settings,d.settings);
+  render('불러왔습니다. 출혈 기록 '+record.length+'일.');
+}
+function row(label,sub,control){
+  return '<div class="srow"><div><span>'+label+'</span>'+
+    (sub?'<em>'+sub+'</em>':'')+'</div>'+control+'</div>';
+}
+function sw(key,on){
+  return '<button class="sw'+(on?' on':'')+'" data-sw="'+key+'" role="switch" aria-checked="'+(!!on)+'"><i></i></button>';
+}
+function notifyRow(key,label,sub){
+  const on=settings.notify[key];
+  if(!on)return row(label,sub,sw('notify.'+key,on));
+  const txt=settings.notifyText[key]||'';
+  const needsDate=(key==='predicted');
+  const hasDate=txt.indexOf('{날짜}')>=0;
+  let hint='';
+  if(needsDate){
+    hint=hasDate
+      ? '<p class="hint" style="text-align:left;margin:6px 0 0">'+
+        '<b>{날짜}</b>는 지우지 마세요. 이 자리에 실제 예상 날짜가 들어갑니다 → '+
+        '<span style="color:var(--ink)">'+txt.replace('{날짜}','8월 25일')+'</span></p>'
+      : '<p class="hint warn" style="text-align:left;margin:6px 0 0">'+
+        '<b>{날짜}</b>가 빠졌어요. 이대로 두면 알림에 날짜가 나오지 않습니다. '+
+        '<button class="linkbtn" data-nrestore="'+key+'">다시 넣기</button></p>';
+  }
+  return row(label,sub,sw('notify.'+key,on))+
+    '<input class="fld ntext'+(needsDate&&!hasDate?' warn':'')+'" data-ntext="'+key+'" maxlength="60" '+
+    'value="'+txt.replace(/"/g,'&quot;')+'" '+
+    'placeholder="'+NOTIFY_DEFAULT[key].replace(/"/g,'&quot;')+'">'+hint;
+}
+function vSet(){
+  const days=record.length, syms=Object.keys(symptoms).length;
+  const first=record.length?record[0].date:'—';
+  return '<h1 class="screen">설정</h1><p class="screen-sub">기록은 이 기기에만 저장됩니다.</p>'+
+
+  '<div class="card"><p class="label">내 기록</p>'+
+    '<div class="kv"><span>출혈 기록</span><b>'+days+'일</b></div>'+
+    '<div class="kv"><span>증상 기록</span><b>'+syms+'일</b></div>'+
+    '<div class="kv"><span>가장 오래된 기록</span><b>'+first+'</b></div>'+
+    '<div class="btnrow"><button class="prim" id="exp">파일로 내보내기</button>'+
+    '<button class="ghost" id="impBtn">파일에서 불러오기</button></div>'+
+    '<input type="file" id="impFile" accept=".json,application/json" hidden>'+
+    '<p class="note">기기를 바꾸거나 잃어버릴 때를 대비해 가끔 내보내 두세요. 파일은 사용자가 고른 위치에만 저장되고, 앱은 그 위치를 알지 못합니다.<br><br>'+
+    '<b style="color:var(--mark)">불러오기를 하면 지금 기기에 있는 기록은 모두 지워집니다.</b> 두 기록이 합쳐지지 않고 파일 내용으로 통째로 바뀝니다.</p>'+
+    '<details class="mini"><summary>파일 대신 텍스트로 주고받기</summary>'+
+      '<textarea id="ta" spellcheck="false" placeholder="여기에 내보낸 내용을 붙여넣고 아래 버튼을 누르세요">'+
+      '</textarea><div class="btnrow"><button class="ghost" id="taFill">지금 기록 채우기</button>'+
+      '<button class="ghost" id="taLoad">붙여넣은 내용 불러오기</button></div></details>'+
+  '</div>'+
+
+  '<div class="card"><p class="label">화면</p>'+
+    NAV.filter(function(n){return n.id!=='cal';}).map(function(n){
+      return row(n.ko+' 탭','',sw('tabs.'+n.id,settings.tabs[n.id]));}).join('')+
+    '<p class="note">지금 필요 없는 탭은 꺼두세요. 기록은 그대로 남아 있고 언제든 다시 켤 수 있습니다.</p>'+
+    row('달력에 가임 가능 기간 표시','임신을 계획하거나 피하려 할 때 참고하는 어른용 정보입니다. 기본은 꺼져 있어요',
+      sw('showFertile',settings.showFertile))+
+    (settings.showFertile?'<p class="note">배란일은 다음 생리 시작일에서 거꾸로 계산한 <b>추정치</b>입니다. '+
+      '스트레스나 수면, 질병으로 배란이 밀리면 그대로 어긋나요. '+
+      '<b>피임 방법으로 쓰기에는 부정확합니다.</b> 표시된 구간 밖에서도 임신이 될 수 있으니, '+
+      '임신을 피하는 것이 목적이라면 다른 방법을 함께 쓰세요.</p>':'')+
+    '</div>'+
+
+  '<div class="card"><p class="label">내 상태</p>'+
+    row('호르몬 사용','피임약, 호르몬 치료, 호르몬 자궁내장치',
+      '<select id="horm"><option value="none"'+(profile.hormoneUse==='none'?' selected':'')+'>사용 안 함</option>'+
+      '<option value="contraceptive"'+(profile.hormoneUse==='contraceptive'?' selected':'')+'>피임약</option>'+
+      '<option value="HRT"'+(profile.hormoneUse==='HRT'?' selected':'')+'>호르몬 치료</option>'+
+      '<option value="IUD"'+(profile.hormoneUse==='IUD'?' selected':'')+'>호르몬 자궁내장치</option></select>')+
+    '<div class="srow" style="display:block"><span>평소 생리 기간</span>'+
+      '<em>시작일을 누르면 이만큼 자동으로 채워집니다</em>'+
+      '<div class="seg" style="margin-top:10px">'+
+      [3,4,5,6,7].map(function(n){return '<button class="'+((profile.periodDays||5)===n?'on':'')+
+        '" data-pdays="'+n+'">'+n+'일</button>';}).join('')+'</div></div>'+
+    row('평소 주기 길이','기록이 두 번 쌓이기 전까지 쓰는 기본값',
+      '<label class="numcell on" for="avgCyc" style="flex:none;width:6.2em">'+
+      '<input id="avgCyc" type="number" min="21" max="60" step="1" '+
+      'value="'+profile.avgCycle+'" aria-label="평소 주기 길이">일</label>')+
+    (settings.tabs.teen
+      ? ''
+      : '<div class="srow" style="display:block"><span>초경일</span>'+
+        '<em>진료 요약에 들어갑니다. 기억나는 만큼만 적으면 돼요</em>'+
+        '<div style="margin-top:10px">'+menarcheEditor()+'</div></div>')+
+    '<p class="note">호르몬을 쓰는 동안에는 출혈 패턴으로 폐경 단계를 판단할 수 없습니다. 그럴 때 폐경 탭은 단계 대신 증상 흐름만 보여줍니다.'+
+    (settings.tabs.teen?'<br><br>초경일은 초경 탭에서 설정합니다.':'')+'</p></div>'+
+
+  '<div class="card"><p class="label">약 복용 표시</p>'+
+    meds.map(function(m,i){
+      return '<div class="medrow-set">'+
+        '<input class="fld medname" data-medname="'+m.id+'" value="'+(m.name||'').replace(/"/g,'&quot;')+'" '+
+        'placeholder="약 이름 '+(i+1)+' (비워두면 안 보임)" maxlength="10">'+
+        '<div class="swatches">'+MED_COLORS.map(function(c){
+          return '<button class="sw-c'+(m.color===c?' on':'')+'" data-medcolor="'+m.id+'|'+c+'" '+
+            'style="background:'+c+'" aria-label="색 선택"></button>';}).join('')+'</div></div>';}).join('')+
+    '<p class="note">이름을 적어두면 기록 창에 버튼이 생기고, 달력 날짜 아래에 그 색 점이 찍힙니다. '+
+    '피임약, 호르몬제, 진통제, 영양제처럼 원하는 대로 쓰세요.</p></div>'+
+
+  '<div class="card"><p class="label">알림</p>'+
+    notifyRow('predicted','생리 예상일 알림','예상일 이틀 전')+
+    notifyRow('warning','주의 신호 알림','90일 무월경, 12개월 이후 출혈 등')+
+    notifyRow('remind','기록 잊지 않기','저녁 9시에 한 번')+
+    '<p class="note">알림에 뜨는 문구를 직접 바꿀 수 있습니다. 잠금 화면에 보일 수 있으니, '+
+    '주변에 보여도 괜찮은 말로 적어두셔도 좋아요. 비워두면 기본 문구로 돌아갑니다.<br><br>'+
+    '주의 신호 알림은 켜두시길 권합니다. 이 앱에서 가장 중요한 기능입니다.</p></div>'+
+
+  '<div class="card"><p class="label">앱 잠금</p>'+
+    row('앱 열 때 비밀번호','네 자리 숫자를 입력해야 열립니다',sw('lock',settings.lock))+
+    (settings.lock
+      ? (pinSetup
+          ? '<div class="pinset">'+
+            '<p class="hint" style="margin:0 0 9px">'+
+              (pinSetup.step==='new'?'새 비밀번호 네 자리를 입력하세요':'확인을 위해 한 번 더 입력하세요')+'</p>'+
+            '<input id="pinIn" class="fld" type="password" inputmode="numeric" maxlength="4" '+
+            'placeholder="••••" style="margin-top:0;text-align:center;letter-spacing:.5em;font-size:19px">'+
+            '<div class="btnrow"><button class="ghost" id="pinCancel">취소</button>'+
+            '<button class="prim" id="pinNext">'+(pinSetup.step==='new'?'다음':'저장')+'</button></div>'+
+            (pinSetup.err?'<p class="hint" style="color:var(--mark);margin-top:10px">'+pinSetup.err+'</p>':'')+
+            '</div>'
+          : '<div class="btnrow"><button class="ghost" id="pinChange">비밀번호 바꾸기</button>'+
+            '<button class="ghost" id="pinTest">잠금 화면 보기</button></div>')
+      : '')+
+    '<p class="note">폰을 빌려주거나 알림을 옆에서 볼 수 있는 상황이 있다면 켜두세요.<br><br>'+
+    '<b style="color:var(--mark)">비밀번호를 잊으면 되돌릴 방법이 없습니다.</b> '+
+    '계정이 없고 서버에 사본을 두지 않기 때문에, 앱을 지우고 다시 설치하는 수밖에 없고 그러면 기록도 사라집니다. '+
+    '켜기 전에 내보내기를 한 번 해두세요.</p></div>'+
+
+
+
+  '<div class="card'+(wipeArmed?' flag':'')+'"><p class="label">위험</p>'+
+    (wipeArmed
+      ? '<h2>정말 지울까요?</h2>'+
+        '<p class="why">출혈 기록 '+days+'일, 증상 기록 '+syms+'일'+
+        (record.length?' ('+first+'부터 쌓인 기록)':'')+'이 사라집니다. '+
+        '되돌릴 방법이 없고, 서버에 사본도 없습니다.</p>'+
+        '<div class="btnrow"><button class="ghost" id="wipeExp">먼저 내보내기</button></div>'+
+        '<p class="note" style="margin-bottom:0">지우려면 아래에 <b>삭제</b>라고 입력하세요.</p>'+
+        '<input type="text" id="wipeWord" class="confirm" placeholder="삭제" autocomplete="off" spellcheck="false">'+
+        '<div class="btnrow"><button class="ghost" id="wipeCancel">취소</button>'+
+        '<button class="danger" id="wipeGo" disabled>기록 지우기</button></div>'
+      : '<div class="btnrow"><button class="danger" id="wipe">기록 전부 지우기</button></div>'+
+        '<p class="note">지운 기록은 되돌릴 수 없습니다. 먼저 내보내기를 해두세요.</p>')+
+    '</div>'+
+
+  '<div class="card"><p class="why">이 앱은 기록을 정리해 보여줄 뿐 진단하지 않습니다. 계정이 없고, 기록을 서버로 보내지 않으며, 광고나 분석 도구를 넣지 않았습니다.</p></div>'+
+
+  (SUPPORT.url
+    ? '<div class="card"><p class="label">만든 사람에게</p>'+
+      '<h2>이 앱은 앞으로도 무료입니다</h2>'+
+      '<p class="why">가족이 쓰려고 만든 앱이라 광고도, 결제도, 계정도 없습니다. '+
+      '그래서 기록을 팔 일도 없어요. 잘 쓰고 계시다면 그것만으로 충분합니다.</p>'+
+      '<p class="why" style="margin-top:10px">혹시 마음이 동하시면 커피 한 잔 정도 보태주셔도 좋고, '+
+      '안 하셔도 앱은 지금 그대로 다 쓰실 수 있어요. <b>잠기는 기능은 하나도 없습니다.</b></p>'+
+      '<div class="btnrow"><button class="ghost" id="supportBtn">'+SUPPORT.label+'</button></div>'+
+      (SUPPORT.contact
+        ? '<p class="note">고칠 점이나 바라는 기능이 있으면 <b>'+SUPPORT.contact+'</b>로 알려주세요. '+
+          '후원보다 이쪽이 훨씬 도움이 됩니다.</p>'
+        : '')+
+      '</div>'
+    : '');
+}
+
+
+/* ── 진료 요약: 이미지 / PDF ── */
+function summaryData(s){
+  const lens=s.cycles.slice(-12).map(function(c){return c.length;});
+  const cut=toDay(TODAY)-90, cnt={};
+  SYM.forEach(function(x){cnt[x[0]]={n:0,hi:0};});
+  Object.keys(symptoms).forEach(function(k){
+    if(toDay(k)<cut)return;
+    const day=symptoms[k];
+    Object.keys(day).forEach(function(x){if(!cnt[x])return;cnt[x].n++;if(day[x]===2)cnt[x].hi++;});});
+  return {
+    status:[
+      ['패턴 판정',STAGE_LABEL[s.st.stage]],
+      ['마지막 출혈 시작일',s.merged.length?s.merged[s.merged.length-1].start:'—'],
+      ['최근 12주기 길이',lens.length?Math.min.apply(null,lens)+'–'+Math.max.apply(null,lens)+'일':'—'],
+      ['초경',(function(){const M=profile.menarche;
+      if(M.precision==='day')return M.date;
+      if(M.precision==='month')return M.month+' 무렵';
+      if(M.precision==='age'&&M.age)return '약 '+M.age+'세';
+      return '기억나지 않음';})()],
+      ['호르몬 사용',{none:'없음',contraceptive:'피임약',HRT:'호르몬 치료',IUD:'호르몬 자궁내장치'}[profile.hormoneUse]||'없음'],
+      ['기록 기간',record.length?record[0].date+' 이후':'—']
+    ],
+    rows:s.merged.slice(-8).reverse().map(function(e){
+      const c=s.cycles.find(function(c){return c.to===e.start;});
+      return [e.start,e.duration+'일',c?c.length+'일':'—'];}),
+    syms:SYM.map(function(x){const c=cnt[x[0]];
+      return [x[1],c.n+'일'+(c.hi?' (심함 '+c.hi+'일)':'')];}),
+    flag:s.flag
+  };
+}
+function wrapText(ctx,text,x,y,maxW,lh){
+  const words=text.split(' ');let line='',yy=y;
+  for(let i=0;i<words.length;i++){
+    const test=line?line+' '+words[i]:words[i];
+    if(ctx.measureText(test).width>maxW&&line){ctx.fillText(line,x,yy);yy+=lh;line=words[i];}
+    else line=test;
+  }
+  if(line){ctx.fillText(line,x,yy);yy+=lh;}
+  return yy;
+}
+async function makeSummaryPNG(s){
+  const d=summaryData(s);
+  const W=800,PAD=52,RH=34,SEC=44;
+  let H=150+SEC+d.status.length*RH+SEC+(d.rows.length+1)*RH+SEC+d.syms.length*RH+(d.flag?110:0)+120;
+  const dpr=2;
+  const cv=document.createElement('canvas');
+  cv.width=W*dpr;cv.height=H*dpr;
+  const c=cv.getContext('2d');c.scale(dpr,dpr);
+  try{ if(document.fonts&&document.fonts.ready)await document.fonts.ready; }catch(e){}
+  const SANS='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+  const MONO=SANS;
+  const INK='#1C2420',MUT='#6D7671',HAIR='#C9CEC7',ALERT='#A85A2E';
+  c.fillStyle='#FBFBF8';c.fillRect(0,0,W,H);
+  let y=76;
+  c.fillStyle=INK;c.font='700 30px '+SANS;c.fillText('진료용 요약',PAD,y);
+  y+=26;c.fillStyle=MUT;c.font='300 14px '+SANS;
+  c.fillText('작성일 '+TODAY+' · 본인이 직접 기록한 내용입니다',PAD,y);
+  y+=26;c.strokeStyle=HAIR;c.lineWidth=1;
+  c.beginPath();c.moveTo(PAD,y);c.lineTo(W-PAD,y);c.stroke();
+
+  function section(t){y+=SEC;c.fillStyle=MUT;c.font='400 12px '+SANS;c.fillText(t,PAD,y);y+=10;}
+  function kv(k,v){
+    y+=RH;c.fillStyle=INK;c.font='300 15px '+SANS;c.fillText(k,PAD,y);
+    c.font='400 15px '+MONO;c.textAlign='right';c.fillText(v,W-PAD,y);c.textAlign='left';
+    c.strokeStyle='#EDEFEB';c.beginPath();c.moveTo(PAD,y+10);c.lineTo(W-PAD,y+10);c.stroke();
+  }
+  section('현재 상태');
+  d.status.forEach(function(r){kv(r[0],r[1]);});
+
+  section('최근 출혈 기록');
+  const COL=[PAD,PAD+380,W-PAD];
+  y+=RH;c.fillStyle=MUT;c.font='400 12px '+SANS;
+  c.fillText('시작일',COL[0],y);
+  c.textAlign='right';c.fillText('지속',COL[1],y);
+  c.fillText('직전 간격',COL[2],y);c.textAlign='left';
+  c.strokeStyle=HAIR;c.beginPath();c.moveTo(PAD,y+10);c.lineTo(W-PAD,y+10);c.stroke();
+  d.rows.forEach(function(r){
+    y+=RH;c.fillStyle=INK;c.font='400 15px '+MONO;c.fillText(r[0],COL[0],y);
+    c.textAlign='right';c.fillText(r[1],COL[1],y);
+    c.fillText(r[2],COL[2],y);c.textAlign='left';
+    c.strokeStyle='#EDEFEB';c.beginPath();c.moveTo(PAD,y+10);c.lineTo(W-PAD,y+10);c.stroke();});
+
+  section('최근 90일 증상');
+  d.syms.forEach(function(r){kv(r[0],r[1]);});
+
+  if(d.flag){
+    y+=SEC;c.fillStyle='#FBF3EC';c.fillRect(PAD,y-18,W-PAD*2,86);
+    c.strokeStyle=ALERT;c.strokeRect(PAD,y-18,W-PAD*2,86);
+    c.fillStyle=ALERT;c.font='700 16px '+SANS;c.fillText(d.flag.title,PAD+18,y+8);
+    c.fillStyle=INK;c.font='300 13px '+SANS;
+    wrapText(c,d.flag.msg,PAD+18,y+34,W-PAD*2-36,20);
+    y+=86;
+  }
+  y+=SEC;c.fillStyle=MUT;c.font='300 12.5px '+SANS;
+  wrapText(c,'이 요약은 사용자가 기록한 내용을 정리한 것이며 진단이 아닙니다. 판단은 의료진에게 맡겨주세요.',PAD,y,W-PAD*2,19);
+  return cv;
+}
+async function shareSummary(s){
+  try{
+    const cv=await makeSummaryPNG(s);
+    const blob=await new Promise(function(res){cv.toBlob(res,'image/png');});
+    if(!blob){render('이미지를 만들지 못했습니다.');return;}
+    const name='진료용요약_'+TODAY.replace(/-/g,'')+'.png';
+    const file=new File([blob],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'진료용 요약'});
+      render('공유했습니다.');return;
+    }
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+    render('이미지를 저장했습니다.');
+  }catch(e){ render('이미지 저장이 막혀 있어요. PDF로 저장을 이용해보세요.'); }
+}
+
+/* ── 진료 ── */
+function vDoc(s){
+  const rows=s.merged.slice(-8).reverse().map(function(e){
+    const c=s.cycles.find(function(c){return c.to===e.start;});
+    return '<tr><td>'+e.start.slice(2).replace(/-/g,'.')+'</td><td class="n">'+e.duration+'일</td>'+
+      '<td class="n">'+(c?c.length+'일':'—')+'</td></tr>';}).join('');
+  const cut=toDay(TODAY)-90, cnt={};
+  SYM.forEach(function(x){cnt[x[0]]={n:0,hi:0};});
+  Object.keys(symptoms).forEach(function(k){
+    if(toDay(k)<cut)return;
+    const day=symptoms[k];
+    Object.keys(day).forEach(function(x){
+      if(!cnt[x])return;
+      cnt[x].n++; if(day[x]===2)cnt[x].hi++;});});
+  const lens=s.cycles.slice(-12).map(function(c){return c.length;});
+  if(!s.merged.length)
+    return '<h1 class="screen">진료용 요약</h1>'+
+    '<p class="screen-sub">기록이 쌓이면 진료실에서 보여줄 한 장이 만들어집니다.</p>'+
+    '<div class="card"><h2>아직 요약할 기록이 없어요</h2>'+
+    '<p class="why">달력 탭에서 생리를 기록하면 여기에 주기 표와 증상 집계가 자동으로 정리됩니다. '+
+    '이미지나 PDF로 저장해 병원에 가져갈 수 있어요.</p>'+
+    '<p class="note">주기가 두세 번 쌓이면 쓸 만한 요약이 됩니다.</p></div>';
+  return '<h1 class="screen">진료용 요약</h1><p class="screen-sub">이 화면을 그대로 보여주시거나 인쇄해서 가져가세요.</p>'+
+  '<div class="card"><p class="label">현재 상태</p>'+
+    '<div class="kv"><span>패턴 판정</span><b>'+STAGE_LABEL[s.st.stage]+'</b></div>'+
+    '<div class="kv"><span>마지막 출혈 시작일</span><b>'+(s.merged.length?s.merged[s.merged.length-1].start:'—')+'</b></div>'+
+    '<div class="kv"><span>최근 12주기 길이</span><b>'+(lens.length?Math.min.apply(null,lens)+'–'+Math.max.apply(null,lens)+'일':'—')+'</b></div>'+
+    '<div class="kv"><span>초경</span><b>'+(function(){const M=profile.menarche;
+      if(M.precision==='day')return M.date;
+      if(M.precision==='month')return M.month+' 무렵';
+      if(M.precision==='age'&&M.age)return '약 '+M.age+'세';
+      return '기억나지 않음';})()+'</b></div>'+
+    '<div class="kv"><span>기록 기간</span><b>'+(record.length?record[0].date+' 이후':'—')+'</b></div></div>'+
+  '<div class="card"><p class="label">최근 출혈 기록</p><table><thead><tr><th>시작일</th>'+
+    '<th style="text-align:right">지속</th>'+
+    '<th style="text-align:right">직전 간격</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<div class="card"><p class="label">최근 90일 증상</p>'+
+    SYM.map(function(x){const c=cnt[x[0]];
+      return '<div class="kv"><span>'+x[1]+'</span><b>'+c.n+'일'+
+        (c.hi?' <span style="color:var(--alert)">(심함 '+c.hi+'일)</span>':'')+'</b></div>';}).join('')+'</div>'+
+  (s.flag?'<div class="card flag"><h2>'+s.flag.title+'</h2><p class="why">'+s.flag.msg+'</p></div>':'')+
+  '<div class="card"><p class="why">이 요약은 기록을 정리한 것이고 진단이 아닙니다. 판단은 의료진에게 맡겨주세요.</p></div>'+
+  '<div class="card noprint"><p class="label">가져가기</p>'+
+    '<div class="btnrow"><button class="prim" id="shareImg">이미지로 저장</button>'+
+    '<button class="ghost" id="toPdf">PDF로 저장</button></div>'+
+    '<p class="note">이미지는 메신저로 바로 보내기 좋고, PDF는 인쇄하거나 파일로 보관하기 좋습니다. '+
+    'PDF 버튼을 누르면 인쇄 창이 열리는데, 프린터 대신 &lsquo;PDF로 저장&rsquo;을 고르세요.</p></div>';
+}
+
+/* ══════════ 이벤트 ══════════ */
+function setFlow(iso,flow){
+  record=record.filter(function(d){return d.date!==iso;});
+  if(flow!=='none')record.push({date:iso,flow:flow});
+  record.sort(function(a,b){return toDay(a.date)-toDay(b.date);});
+}
+/* 시작일을 누르면 설정한 기간(기본 5일)만큼 한 번에 채운다 */
+function markStart(iso){
+  const t=toDay(iso), n=profile.periodDays||5;
+  for(let d=t;d<=t+n-1;d++)setFlow(toISO(d),'medium');
+  return{len:n};
+}
+/* 종료일을 누르면 그 회차를 그날까지로 맞춘다. 늘리기도 줄이기도 한다. */
+function markEnd(iso){
+  const eps=buildEpisodes(record,MERGE_GAP);
+  const t=toDay(iso);
+  let ep=null;
+  eps.forEach(function(e){if(e.startDay<=t)ep=e;});
+  if(!ep)return{err:'시작일이 없어요. 생리를 시작한 날을 먼저 눌러 시작일로 지정해주세요.'};
+  const len=t-ep.startDay+1;
+  if(len>15)return{err:'시작일('+fmt(ep.startDay)+')에서 '+len+'일이나 떨어져 있어요. 시작일을 다시 확인해주세요.'};
+  for(let d=ep.startDay;d<=t;d++)setFlow(toISO(d),'medium');
+  for(let d=t+1;d<=ep.endDay;d++)setFlow(toISO(d),'none');   /* 줄이기 */
+  return{start:ep.startDay,len:len};
+}
+function bind(){
+  document.querySelectorAll('[data-pick]').forEach(function(b){
+    b.onclick=function(){
+      const iso=b.dataset.pick;
+      const wasSel=(selDate===iso);
+      selDate=iso;
+      calCursor=iso.slice(0,8)+'01';
+      symOpen=Object.keys(symptoms[iso]||{}).length>0;
+      /* 날짜를 누르면 그 자리에서 입력 시트가 열린다 */
+      if(b.dataset.toggle==='1')sheetOpen=true;
+      render('');};});
+  const ms=document.getElementById('mkStart');
+  if(ms)ms.onclick=function(){const r=markStart(selDate);
+    render(fmt(toDay(selDate))+'부터 '+r.len+'일로 기록했어요. 실제로 다르면 종료일을 눌러 조절하세요.');};
+  const me=document.getElementById('mkEnd');
+  if(me)me.onclick=function(){
+    const r=markEnd(selDate);
+    if(r.err){render(r.err);return;}
+    render(fmt(r.start)+'부터 '+fmt(toDay(selDate))+'까지 '+r.len+'일로 기록했어요.');};
+  document.querySelectorAll('[data-med]').forEach(function(b){
+    b.onclick=function(){
+      const id=b.dataset.med, cur=medLog[selDate]||[];
+      medLog[selDate]=cur.indexOf(id)>=0?cur.filter(function(x){return x!==id;}):cur.concat([id]);
+      if(!medLog[selDate].length)delete medLog[selDate];
+      render('');};});
+  const memo=document.getElementById('memo');
+  if(memo)memo.onchange=function(){
+    const v=memo.value.trim();
+    if(v)notes[selDate]=v; else delete notes[selDate];
+    saveState();};
+  const ov=document.getElementById('ovl');
+  if(ov)ov.onclick=function(){sheetOpen=false;render('');};
+  const sc=document.getElementById('sheetClose');
+  if(sc)sc.onclick=function(){sheetOpen=false;render('');};
+  const st=document.querySelector('[data-symtoggle]');
+  if(st)st.onclick=function(){symOpen=!symOpen;render('');};
+  document.querySelectorAll('[data-flow]').forEach(function(b){
+    b.onclick=function(){
+      const prev=(record.find(function(d){return d.date===selDate;})||{}).flow||'none';
+      setFlow(selDate,b.dataset.flow);
+      const started=prev==='none'&&b.dataset.flow!=='none';
+      render(started?(selDate===TODAY?'기록했어요.':fmt(toDay(selDate))+'로 기록했어요.'):'');};});
+  document.querySelectorAll('[data-sym]').forEach(function(b){
+    b.onclick=function(){
+      const k=b.dataset.sym, day=symptoms[selDate]||(symptoms[selDate]={});
+      const next=((day[k]||0)+1)%3;
+      if(next)day[k]=next; else delete day[k];
+      if(!Object.keys(day).length)delete symptoms[selDate];
+      render('');};});
+  document.querySelectorAll('[data-mv]').forEach(function(b){
+    b.onclick=function(){const d=new Date(Date.parse(calCursor+'T00:00:00Z'));
+      d.setUTCMonth(d.getUTCMonth()+ +b.dataset.mv);calCursor=d.toISOString().slice(0,10);render('');};});
+  document.querySelectorAll('[data-len]').forEach(function(b){
+    b.onclick=function(){trip.len=+b.dataset.len;render('');};});
+  const li=document.getElementById('lenIn');
+  if(li)li.onchange=function(){
+    trip.len=Math.max(1,Math.min(30,Math.round(+li.value||trip.len)));render('');
+    const n=document.getElementById('lenIn');if(n){n.focus();n.select();}};
+  const mon=document.getElementById('mon');
+  if(mon)mon.onchange=function(){trip.month=mon.value;render('');};
+
+  document.querySelectorAll('[data-sw]').forEach(function(b){
+    b.onclick=function(){
+      const k=b.dataset.sw.split('.');
+      if(k.length===1){settings[k[0]]=!settings[k[0]];}
+      else{
+        if(!settings[k[0]])settings[k[0]]={};
+        settings[k[0]][k[1]]=!settings[k[0]][k[1]];
+      }
+      if(k[0]==='lock'){
+        if(settings.lock&&!pin)pinSetup={step:'new',first:''};
+        if(!settings.lock){pin=null;pinSetup=null;}
+      }
+      render('');};});
+  const mprec=document.getElementById('mprec');
+  if(mprec)mprec.onchange=function(){profile.menarche.precision=mprec.value;render('');};
+  const mday=document.getElementById('mday');
+  if(mday)mday.onchange=function(){if(mday.value){profile.menarche.date=mday.value;
+    profile.menarche.month=mday.value.slice(0,7);}render('');};
+  const mmon=document.getElementById('mmon');
+  if(mmon)mmon.onchange=function(){if(mmon.value)profile.menarche.month=mmon.value;render('');};
+  document.querySelectorAll('[data-ntext]').forEach(function(inp){
+    inp.onchange=function(){
+      const k=inp.dataset.ntext, v=inp.value.trim();
+      settings.notifyText[k]=v||NOTIFY_DEFAULT[k];
+      render('');};});
+  document.querySelectorAll('[data-nrestore]').forEach(function(b){
+    b.onclick=function(){
+      const k=b.dataset.nrestore;
+      settings.notifyText[k]=NOTIFY_DEFAULT[k];
+      render('기본 문구로 되돌렸어요.');};});
+  const pinChange=document.getElementById('pinChange');
+  if(pinChange)pinChange.onclick=function(){pinSetup={step:'new',first:''};render('');};
+  const pinTest=document.getElementById('pinTest');
+  if(pinTest)pinTest.onclick=function(){
+    if(!pin){render('먼저 비밀번호를 정해주세요.');return;}
+    locked=true;pinPad='';pinErr=false;render('');};
+  const pinCancel=document.getElementById('pinCancel');
+  if(pinCancel)pinCancel.onclick=function(){
+    pinSetup=null;
+    if(!pin)settings.lock=false;
+    render('');};
+  const pinNext=document.getElementById('pinNext');
+  if(pinNext){
+    const inp=document.getElementById('pinIn');
+    if(inp)inp.focus();
+    pinNext.onclick=function(){
+      const v=(document.getElementById('pinIn').value||'').trim();
+      if(!/^[0-9]{4}$/.test(v)){pinSetup.err='숫자 네 자리로 입력해주세요.';render('');return;}
+      if(pinSetup.step==='new'){pinSetup={step:'again',first:v};render('');return;}
+      if(v!==pinSetup.first){pinSetup={step:'new',first:'',err:'두 번 입력한 값이 다릅니다. 처음부터 다시 해주세요.'};render('');return;}
+      pin=v;pinSetup=null;render('비밀번호를 저장했습니다. 앱을 다시 열면 물어봅니다.');};
+  }
+  document.querySelectorAll('[data-medname]').forEach(function(inp){
+    inp.onchange=function(){
+      const m=meds.find(function(x){return x.id===inp.dataset.medname;});
+      if(m)m.name=inp.value.trim();render('');};});
+  document.querySelectorAll('[data-medcolor]').forEach(function(b){
+    b.onclick=function(){
+      const parts=b.dataset.medcolor.split('|');
+      const m=meds.find(function(x){return x.id===parts[0];});
+      if(m)m.color=parts[1];render('');};});
+  document.querySelectorAll('[data-pdays]').forEach(function(b){
+    b.onclick=function(){profile.periodDays=+b.dataset.pdays;render('');};});
+  const avgCyc=document.getElementById('avgCyc');
+  if(avgCyc)avgCyc.onchange=function(){
+    const v=parseInt(avgCyc.value,10);
+    profile.avgCycle=(v>=21&&v<=60)?v:28;render('');
+    const n=document.getElementById('avgCyc');if(n){n.focus();n.select();}};
+  const mAge=document.getElementById('mAge');
+  if(mAge)mAge.onchange=function(){
+    const v=parseInt(mAge.value,10);
+    profile.menarche.age=(v>=8&&v<=20)?v:null;render('');
+    const n=document.getElementById('mAge');if(n){n.focus();n.select();}};
+  const horm=document.getElementById('horm');
+  if(horm)horm.onchange=function(){profile.hormoneUse=horm.value;render('');};
+  const exp=document.getElementById('exp'); if(exp)exp.onclick=doExport;
+  const impBtn=document.getElementById('impBtn'), impFile=document.getElementById('impFile');
+  if(impBtn)impBtn.onclick=function(){impFile.click();};
+  if(impFile)impFile.onchange=function(){
+    const f=impFile.files&&impFile.files[0]; if(!f)return;
+    const r=new FileReader();
+    r.onload=function(){applyImport(String(r.result));};
+    r.onerror=function(){render('파일을 여는 데 실패했습니다.');};
+    r.readAsText(f);};
+  const taFill=document.getElementById('taFill');
+  if(taFill)taFill.onclick=function(){
+    const ta=document.getElementById('ta'); ta.value=exportPayload(); ta.focus(); ta.select();};
+  const taLoad=document.getElementById('taLoad');
+  if(taLoad)taLoad.onclick=function(){
+    const ta=document.getElementById('ta');
+    if(!ta.value.trim()){render('먼저 내용을 붙여넣어 주세요.');return;}
+    applyImport(ta.value);};
+  const si=document.getElementById('shareImg');
+  if(si)si.onclick=function(){shareSummary(state());};
+  const tp=document.getElementById('toPdf');
+  if(tp)tp.onclick=function(){window.print();};
+  const sup=document.getElementById('supportBtn');
+  if(sup)sup.onclick=function(){
+    if(SUPPORT.url)window.open(SUPPORT.url,'_blank','noopener');};
+  const wipe=document.getElementById('wipe');
+  if(wipe)wipe.onclick=function(){wipeArmed=true;render('');};
+  const wipeCancel=document.getElementById('wipeCancel');
+  if(wipeCancel)wipeCancel.onclick=function(){wipeArmed=false;render('');};
+  const wipeExp=document.getElementById('wipeExp');
+  if(wipeExp)wipeExp.onclick=doExport;
+  const wipeWord=document.getElementById('wipeWord'), wipeGo=document.getElementById('wipeGo');
+  if(wipeWord)wipeWord.oninput=function(){
+    wipeGo.disabled=wipeWord.value.trim()!=='삭제';};
+  if(wipeGo)wipeGo.onclick=function(){
+    if(wipeWord.value.trim()!=='삭제')return;
+    if(!window.confirm('마지막 확인입니다. 기록 '+record.length+'일을 지웁니다.'))return;
+    record=[];symptoms={};notes={};medLog={};wipeArmed=false;render('기록을 모두 지웠습니다.');};
+}
+document.getElementById('gear').onclick=function(){
+  tab=(tab==='set'?'cal':'set');window.scrollTo(0,0);render('');};
+
+/* 앱이 뒤로 가면 저장하고(잠금을 켰다면 잠그고), 돌아왔을 때 날짜가 바뀌었으면 새로 연다 */
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){
+    const memo=document.getElementById('memo');
+    if(memo){const v=memo.value.trim();if(v)notes[selDate]=v;else delete notes[selDate];}
+    saveState();
+    if(storeReady&&settings.lock&&pin&&!locked){
+      locked=true;pinPad='';pinErr=false;sheetOpen=false;render('');}
+  }else if(todayISO()!==TODAY){
+    saveState();location.reload();
+  }
+});
+window.addEventListener('pagehide',saveState);
+
+/* 웹 주소로 열었을 때: 인터넷이 없어도 열리게 하고, 사파리라면 홈 화면 추가를 안내한다 */
+(function(){
+  const standalone=window.navigator.standalone===true||
+    (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+  const native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+  const banner=document.getElementById('a2hs');
+  if(banner&&!standalone&&!native&&/iPhone|iPad|iPod/.test(navigator.userAgent))banner.hidden=false;
+  const local=location.hostname==='localhost'||location.hostname==='127.0.0.1';
+  if('serviceWorker' in navigator&&!native&&(location.protocol==='https:'||local)){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+})();
+
+loadState().then(function(){
+  symOpen=Object.keys(symptoms[TODAY]||{}).length>0;
+  if(settings.lock&&pin)locked=true;
+  render('');
+});
+</script>
+</body>
+</html>
